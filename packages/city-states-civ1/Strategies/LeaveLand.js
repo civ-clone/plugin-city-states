@@ -18,7 +18,7 @@ const followPath_1 = require("@civ-clone/base-strategy-ai/lib/Unit/followPath");
 const reachable_1 = require("@civ-clone/base-strategy-ai/lib/Unit/reachable");
 // How far out of its way a unit looks for a way off: further than any city's land goes.
 const TILES_TRIED = 200;
-// How many turns a unit remembers a step it couldn't take: what stood in its way may have moved since.
+// How many turns a unit remembers the steps it couldn't take, after the last of them: what stood in its way may have moved since.
 const REMEMBERED_FOR = 10;
 const stepBetween = (from, to) => [from.x(), from.y(), to.x(), to.y()].join();
 /**
@@ -84,13 +84,11 @@ class LeaveLand extends AIStrategy_1.default {
         return !canGoOn();
     }
     blockedFor(unit) {
-        const turn = this._game.turn.value(), known = this._blocked.get(unit);
-        if (known !== undefined && turn - known.since < REMEMBERED_FOR) {
-            return known.steps;
-        }
-        const steps = new Set();
-        this._blocked.set(unit, { since: turn, steps });
-        return steps;
+        const known = this._blocked.get(unit);
+        return known !== undefined &&
+            this._game.turn.value() - known.since < REMEMBERED_FOR
+            ? known.steps
+            : new Set();
     }
     // The first step of the shortest way off, by tiles no one else has a unit or a city on and steps not known to be blocked.
     //  A ship only takes one it can get back to the coast after.
@@ -106,16 +104,22 @@ class LeaveLand extends AIStrategy_1.default {
             .forEach((tile) => {
             const [first] = (0, followPath_1.peacefulMoves)(unit.actions(tile)).filter((action) => !(0, moveUnit_1.breaksTreaty)(action));
             // With no moves it's offered none, which says nothing of the way.
-            if (first === undefined) {
-                if (unit.moves().value() >= 0.1) {
-                    blocked.add(stepBetween(start, tile));
-                }
+            if (unit.moves().value() < 0.1) {
                 return;
             }
-            blocked.delete(stepBetween(start, tile));
-            if (this.knowledge().canReturnAfter(this.dependencies(), player, unit, first)) {
+            const step = stepBetween(start, tile);
+            if (first !== undefined &&
+                this.knowledge().canReturnAfter(this.dependencies(), player, unit, first)) {
+                blocked.delete(step);
                 seen.add(tile);
                 queue.push({ tile, first });
+            }
+            else if (!blocked.has(step)) {
+                blocked.add(step);
+                this._blocked.set(unit, {
+                    since: this._game.turn.value(),
+                    steps: blocked,
+                });
             }
         });
         for (let i = 0; i < queue.length && i < TILES_TRIED; i++) {

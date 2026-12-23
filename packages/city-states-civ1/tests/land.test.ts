@@ -34,6 +34,7 @@ import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import Move from '@civ-clone/library-unit/Actions/Move';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import LeaveLand from '../Strategies/LeaveLand';
+import Path from '@civ-clone/core-world-path/Path';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import { Railroad, Road } from '@civ-clone/civ1-world/TileImprovements';
@@ -43,6 +44,7 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import World from '@civ-clone/core-world/World';
+import { dependenciesFor } from '@civ-clone/base-strategy-ai/lib/Dependencies';
 import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
 import { expect } from 'chai';
@@ -245,6 +247,12 @@ describe('A city state’s land', (): void => {
       leaveLand.attempt(new BeforeTurn(one, one));
       expect(asleep.active()).to.be.true;
 
+      const { unitPathData } =
+        dependenciesFor(game).memoryRegistry.memoryFor(one);
+
+      // Wherever it was going.
+      unitPathData.set(warrior, new Path(land));
+
       for (let turns = 0; turns < 5 && handled(warrior); turns++) {
         warrior.setActive(true);
         warrior.moves().set(1);
@@ -253,6 +261,7 @@ describe('A city state’s land', (): void => {
 
       expect(isLandOf(game, one, held, warrior.tile())).to.be.false;
       expect(warrior.tile()).not.to.equal(land);
+      expect(unitPathData.has(warrior)).to.be.false;
       expect(atPeace(dependenciesOf(game), one, held)).to.be.true;
       // Its friends may stay.
       addInfluence(game, one, held, 30);
@@ -365,6 +374,49 @@ describe('A city state’s land', (): void => {
     attempt(ship);
     expect(ship.destroyed()).to.be.false;
     expect(ship.tile().isCoast()).to.be.true;
+  });
+
+  it('should be left by a ship along the coast, where the way it first tries is over the open sea', async (): Promise<void> => {
+    // Land, coast and open sea that's theirs, and sea that isn't.
+    const map = [
+        'c.c#co.occ',
+        '.occcoooc#',
+        'coooooooc#',
+        'coooooooc#',
+        '.ccccccccc',
+        'c###cc##co',
+        'cccccc.cco',
+        'cccooooo.o',
+        'c#cooooooc',
+        '#ccccooooc',
+      ],
+      at = (x: number, y: number): string => map[y][x],
+      { game, held, make, one, world } = await start(
+        (x, y) => at(x, y) === '#'
+      ),
+      [city] = game.cities.getByPlayer(held),
+      ship = make(Trireme, world.get(4, 0)),
+      { attempt, handles } = leaving({ game, one });
+
+    world
+      .entries()
+      .filter(
+        (tile) =>
+          at(tile.x(), tile.y()) !== '.' && game.cities.getByTile(tile) === null
+      )
+      .forEach((tile) => game.extension(tileOwners).claim(tile, city));
+
+    let turns = 0;
+
+    for (; turns < 10 && handles(ship); turns++) {
+      game.turn.increment();
+      ship.setActive(true);
+      ship.moves().set(ship.movement().value());
+      attempt(ship);
+      expect(ship.destroyed()).to.be.false;
+    }
+
+    expect(turns).to.be.lessThan(10);
   });
 
   it('should be left before a computer player’s other plans for its soldiers', async (): Promise<void> => {

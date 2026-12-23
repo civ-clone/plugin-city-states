@@ -20,7 +20,7 @@ import { terrainFor } from '@civ-clone/base-strategy-ai/lib/Unit/reachable';
 // How far out of its way a unit looks for a way off: further than any city's land goes.
 const TILES_TRIED = 200;
 
-// How many turns a unit remembers a step it couldn't take: what stood in its way may have moved since.
+// How many turns a unit remembers the steps it couldn't take, after the last of them: what stood in its way may have moved since.
 const REMEMBERED_FOR = 10;
 
 const stepBetween = (from: Tile, to: Tile): string =>
@@ -114,18 +114,12 @@ export class LeaveLand extends AIStrategy {
   }
 
   private blockedFor(unit: Unit): Set<string> {
-    const turn = this._game.turn.value(),
-      known = this._blocked.get(unit);
+    const known = this._blocked.get(unit);
 
-    if (known !== undefined && turn - known.since < REMEMBERED_FOR) {
-      return known.steps;
-    }
-
-    const steps = new Set<string>();
-
-    this._blocked.set(unit, { since: turn, steps });
-
-    return steps;
+    return known !== undefined &&
+      this._game.turn.value() - known.since < REMEMBERED_FOR
+      ? known.steps
+      : new Set();
   }
 
   // The first step of the shortest way off, by tiles no one else has a unit or a city on and steps not known to be blocked.
@@ -153,17 +147,14 @@ export class LeaveLand extends AIStrategy {
         );
 
         // With no moves it's offered none, which says nothing of the way.
-        if (first === undefined) {
-          if (unit.moves().value() >= 0.1) {
-            blocked.add(stepBetween(start, tile));
-          }
-
+        if (unit.moves().value() < 0.1) {
           return;
         }
 
-        blocked.delete(stepBetween(start, tile));
+        const step = stepBetween(start, tile);
 
         if (
+          first !== undefined &&
           this.knowledge().canReturnAfter(
             this.dependencies(),
             player,
@@ -171,8 +162,15 @@ export class LeaveLand extends AIStrategy {
             first
           )
         ) {
+          blocked.delete(step);
           seen.add(tile);
           queue.push({ tile, first });
+        } else if (!blocked.has(step)) {
+          blocked.add(step);
+          this._blocked.set(unit, {
+            since: this._game.turn.value(),
+            steps: blocked,
+          });
         }
       });
 
