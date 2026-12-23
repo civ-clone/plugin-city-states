@@ -41,10 +41,11 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
 - Going to war with one leaves a player at −60 with it, and costs 10 with every other they have met. It makes peace once
   they've gone 10 turns without attacking it, when they ask.
 - Its land is open to every unit: walking there never breaks the treaty, though attacking or pillaging does. Each turn a
-  player ends with military units there, any that can attack, costs 12 influence, however many there are, down to −59,
-  but not its friends, and not before they've been told. Settlers, Diplomats, Caravans and the like cost nothing. Its
-  land is what's inside its borders, where the game has them (the Culture add-on), or else the land around its city that
-  no one else's city is using. Computer players' military units go round it.
+  player ends with military units there (any that can attack but aircraft, or that carry one) costs them 12 influence,
+  however many there are, down to −59. It costs its friends and its ally nothing, nor anyone before they've been told.
+  Settlers, Diplomats, Caravans and the like come and go for nothing. Its land is what's inside its borders, where the
+  game has them (the Culture add-on), or else the land that its city could work and no one else's could. Computer
+  players' military units go round it, and leave it if they're there.
 - Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
 
 Another package adds a type by registering it with `cityStateTypes`: base-city-state-influence's README says how.

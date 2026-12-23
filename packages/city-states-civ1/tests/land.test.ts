@@ -1,4 +1,10 @@
-import { Caravan, Sail, Settlers, Warrior } from '@civ-clone/civ1-unit/Units';
+import {
+  Bomber,
+  Caravan,
+  Sail,
+  Settlers,
+  Warrior,
+} from '@civ-clone/civ1-unit/Units';
 import {
   addInfluence,
   influenceOf,
@@ -16,6 +22,7 @@ import cityTiles from '@civ-clone/civ1-city/Rules/City/tiles';
 import registerLand, { isLandOf } from '../registerLand';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import City from '@civ-clone/core-city/City';
+import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Game from '@civ-clone/core-game/Game';
@@ -24,7 +31,9 @@ import { Grassland } from '@civ-clone/civ1-world/Terrains';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import Move from '@civ-clone/library-unit/Actions/Move';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
+import LeaveLand from '../Strategies/LeaveLand';
 import Player from '@civ-clone/core-player/Player';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
@@ -38,6 +47,7 @@ import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
+import registerLeaveLand from '../registerLeaveLand';
 import registerRelations from '../registerRelations';
 import { register as registerUnits } from '@civ-clone/civ1-unit/registerRules';
 
@@ -176,15 +186,19 @@ describe('A city state’s land', (): void => {
   });
 
   it('should be gone round by a computer player’s soldiers while it would cost them', async (): Promise<void> => {
-    const { beside, game, held, land, make, one } = await start(),
-      settlers = make(Settlers, beside),
-      warrior = make(Warrior, beside),
-      isKeptOff = (unit: Unit): boolean =>
-        game.rules
-          .process(Impassable, unit, land, beside)
-          .some((answer) => answer);
+    const { beside, edge, game, held, land, make, one, outside } =
+        await start(),
+      settlers = make(Settlers, outside),
+      warrior = make(Warrior, outside),
+      isKeptOff = (unit: Unit, to = edge, from = outside): boolean =>
+        game.rules.process(Impassable, unit, to, from).some((answer) => answer);
 
-    expect([settlers, warrior].map(isKeptOff)).to.eql([false, true]);
+    expect([settlers, warrior].map((unit) => isKeptOff(unit))).to.eql([
+      false,
+      true,
+    ]);
+    // Those there already find their way out, by way of more of it.
+    expect(isKeptOff(warrior, land, beside)).to.be.false;
     addInfluence(game, one, held, 30);
     expect(isKeptOff(warrior)).to.be.false;
     addInfluence(game, one, held, -30);
@@ -192,6 +206,57 @@ describe('A city state’s land', (): void => {
 
     game.clients.register(new Client(one));
     expect(isKeptOff(warrior)).to.be.false;
+  });
+
+  it('should be left, in borders or not, by a computer player’s soldiers there', async (): Promise<void> => {
+    for (const hasBorders of [false, true]) {
+      const { beside, game, held, land, make, one, outside } = await start(),
+        [city] = game.cities.getByPlayer(held),
+        warrior = make(Warrior, land),
+        settlers = make(Settlers, land),
+        asleep = make(Warrior, land),
+        orders = (unit: Unit): PlayerAction<Unit> =>
+          new PlayerAction(one, unit);
+
+      if (hasBorders) {
+        [city.tile(), land, beside].forEach((tile) =>
+          game.extension(tileOwners).claim(tile, city)
+        );
+      }
+
+      registerLeaveLand(game);
+
+      const leaveLand = game.strategies
+          .entries()
+          .find((strategy) => strategy instanceof LeaveLand)!,
+        handled = (unit: Unit): boolean => leaveLand.handles(orders(unit));
+
+      expect([warrior, settlers].map(handled)).to.eql([true, false]);
+      asleep.setActive(false);
+      leaveLand.attempt(new BeforeTurn(one, one));
+      expect(asleep.active()).to.be.true;
+
+      for (let turns = 0; turns < 5 && handled(warrior); turns++) {
+        warrior.setActive(true);
+        warrior.moves().set(1);
+        expect(leaveLand.attempt(orders(warrior))).to.be.true;
+      }
+
+      expect(isLandOf(game, one, held, warrior.tile())).to.be.false;
+      expect(warrior.tile()).not.to.equal(land);
+      expect(atPeace(dependenciesOf(game), one, held)).to.be.true;
+      // Its friends may stay.
+      addInfluence(game, one, held, 30);
+      expect(handled(asleep)).to.be.false;
+      expect(outside.isLand()).to.be.true;
+    }
+  });
+
+  it('should be nothing to aircraft', async (): Promise<void> => {
+    const { edge, game, held, make, one } = await start();
+
+    make(Bomber, edge);
+    expect(isOnLand(game, one, held)).to.be.false;
   });
 
   it('should leave another civilization’s as it was', async (): Promise<void> => {
@@ -280,15 +345,24 @@ describe('A city state’s land', (): void => {
       false,
     ]);
 
-    // Another's city works it.
-    const [rival] = game.cities
+    // Another's city could work it.
+    const theirs = new City(
+      game.cities
         .entries()
-        .filter((other) => ![one, held].includes(other.player())),
-      worked = new WorkedTile(edge, rival);
+        .map((other) => other.player())
+        .find((player) => ![one, held].includes(player))!,
+      game.cities.getByPlayer(held)[0].tile().getNeighbour('s'),
+      'Theirs',
+      game.rules
+    );
 
-    game.workedTiles.register(worked);
+    if (!game.cities.includes(theirs)) {
+      game.cities.register(theirs);
+    }
+
+    expect(theirs.tiles().includes(edge)).to.be.true;
     expect(isLand(edge)).to.eql([false]);
-    game.workedTiles.unregister(worked);
+    theirs.destroyed = () => true;
     expect(isLand(edge)).to.eql([true]);
 
     const ours = new City(one, outside, 'Ours', game.rules);

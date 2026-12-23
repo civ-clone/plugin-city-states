@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerStayHome = exports.registerRelations = exports.registerLand = exports.register = void 0;
+exports.registerStayHome = exports.registerRelations = exports.registerLeaveLand = exports.registerLand = exports.register = void 0;
 const EarthStartTileRegistry_1 = require("@civ-clone/civ1-earth-generator/EarthStartTileRegistry");
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const AttributeRegistry_1 = require("@civ-clone/core-civilization/AttributeRegistry");
@@ -13,6 +13,8 @@ const registerEarthStartTiles_1 = __importDefault(require("./registerEarthStartT
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const registerLand_1 = __importDefault(require("./registerLand"));
 exports.registerLand = registerLand_1.default;
+const registerLeaveLand_1 = __importDefault(require("./registerLeaveLand"));
+exports.registerLeaveLand = registerLeaveLand_1.default;
 const registerNationalThemes_1 = __importDefault(require("./registerNationalThemes"));
 const registerRelations_1 = __importDefault(require("./registerRelations"));
 exports.registerRelations = registerRelations_1.default;
@@ -38,5 +40,6 @@ exports.register = register;
 (0, registerRelations_1.default)(defaultGame_1.defaultGame);
 (0, registerLand_1.default)(defaultGame_1.defaultGame);
 (0, registerStayHome_1.default)(defaultGame_1.defaultGame);
+(0, registerLeaveLand_1.default)(defaultGame_1.defaultGame);
 exports.default = exports.register;
 //# sourceMappingURL=index.js.map

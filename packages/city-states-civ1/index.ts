@@ -16,6 +16,7 @@ import registerCivilizationAllowed from '@civ-clone/civ1-earth-generator/registe
 import registerEarthStartTiles from './registerEarthStartTiles';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import registerLand from './registerLand';
+import registerLeaveLand from './registerLeaveLand';
 import registerNationalThemes from './registerNationalThemes';
 import registerRelations from './registerRelations';
 import registerStayHome from './registerStayHome';
@@ -50,6 +51,7 @@ register();
 registerRelations(defaultGame);
 registerLand(defaultGame);
 registerStayHome(defaultGame);
+registerLeaveLand(defaultGame);
 
-export { registerLand, registerRelations, registerStayHome };
+export { registerLand, registerLeaveLand, registerRelations, registerStayHome };
 export default register;

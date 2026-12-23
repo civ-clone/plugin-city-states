@@ -5,6 +5,7 @@ import {
   tellOfLand,
 } from '@civ-clone/base-city-state-influence/standing';
 import Action from '@civ-clone/core-unit/Action';
+import Air from '@civ-clone/base-unit-type-air/Air';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
@@ -16,17 +17,20 @@ import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { heldBy, holderOf } from '@civ-clone/core-territory/TileOwner';
+import { isA } from '@civ-clone/core-unit/traits';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
-import treatyPartner from '@civ-clone/civ1-unit/lib/treatyPartner';
 import { isCityState } from '@civ-clone/base-city-state/cityStateOf';
 
-const isArmed = (unit: Unit): boolean => unit.attack().value() > 0,
-  // It can attack, or carries units that can.
-  isMilitary = (game: Game, unit: Unit): boolean =>
-    isArmed(unit) ||
-    game.transports
-      .getByTransport(unit as any)
-      .some((manifest) => isArmed(manifest.unit()));
+// Aircraft pass over: no treaty is broken by them, by Civilization's rules, and no one minds them here.
+const isArmed = (unit: Unit): boolean =>
+  !isA(unit, Air) && unit.attack().value() > 0;
+
+/** Whether `unit` is one a city state minds on its land: it can attack, or carries units that can. Aircraft aren't. */
+export const isMilitary = (game: Game, unit: Unit): boolean =>
+  isArmed(unit) ||
+  game.transports
+    .getByTransport(unit as any)
+    .some((manifest) => isArmed(manifest.unit()));
 
 // The tiles `cityState` could count as its land: what its cities hold, where the game has borders, or else could work.
 const claimedBy = (game: Game, cityState: Player): Tile[] =>
@@ -36,9 +40,8 @@ const claimedBy = (game: Game, cityState: Player): Tile[] =>
 
 /**
  * Whether `cityState` counts `player` as being on its land at `tile`: inside its borders, where the game has them, or else
- *  on dry land its city could work, but not what another player's city is on or is working, nor what one of the player's
- *  own could work. Not only those it's working, as Civilization's
- *  treaties have it: a city stops working a tile as soon as another player's unit is there.
+ *  on dry land that its city could work and no one else's could. Not only what it's working, as Civilization's treaties
+ *  have it: a city stops working a tile as soon as another player's unit is there, and so does anyone else's.
  */
 export const isLandOf = (
   game: Game,
@@ -46,26 +49,41 @@ export const isLandOf = (
   cityState: Player,
   tile: Tile
 ): boolean =>
+  player !== cityState &&
   claimedBy(game, cityState).includes(tile) &&
   (holderOf(tile) === cityState ||
-    (tile.isLand() &&
-      [
-        game.cities.getByTile(tile),
-        game.workedTiles.getByTile(tile)?.city(),
-      ].every((city) => !city || city.player() === cityState) &&
+    (holderOf(tile) === null &&
+      tile.isLand() &&
       !game.cities
-        .getByPlayer(player)
-        .some((city) => city.tiles().includes(tile))));
+        .entries()
+        .some(
+          (city) =>
+            city.player() !== cityState &&
+            !city.destroyed() &&
+            city.tiles().includes(tile)
+        )));
+
+/** The city state whose land `tile` is, where being there with military units costs `player` influence, or `null`. */
+export const landKeptOff = (
+  game: Game,
+  player: Player,
+  tile: Tile
+): Player | null =>
+  standingCityStates(game).find(
+    (cityState) =>
+      isLandOf(game, player, cityState, tile) &&
+      landCost(game, player, cityState) > 0
+  ) ?? null;
 
 /**
  * A city state's land. A move onto the land of anyone you have a treaty with breaks it, by Civilization's rules, but a city
  *  state's is open to all, and only what a player does there (an attack, pillaging) breaks its peace:
  *
- * - a unit that can't attack comes and goes for nothing;
- * - each turn a player ends with military units there, any that can attack, costs them influence, unless they're its
+ * - a unit that can't attack comes and goes for nothing, and so do aircraft;
+ * - each turn a player ends with military units there (`isMilitary`), costs them influence, unless they're its
  *   friend (`OnLand`), which they're told as the first of them gets there (`tellOfLand`);
- * - computer players' military units go round it where that would cost them, as they do any treaty partner's: they'd
- *   lose influence for a short cut.
+ * - computer players' military units go round it where that would cost them, as they do any treaty partner's, and leave
+ *   it if they're there (`LeaveLand`).
  */
 export const registerLand = (game: Game): void => {
   game.rules.register(
@@ -78,28 +96,23 @@ export const registerLand = (game: Game): void => {
     ),
     new Impassable(
       'city-states-civ1:unit/impassable/costly-land',
+      // The cheapest first: a route asks of every step.
       new Criterion(
-        (unit: Unit): boolean =>
-          isMilitary(game, unit) && !isHuman(unit.player(), game.clients)
+        (unit: Unit): boolean => !isHuman(unit.player(), game.clients)
       ),
-      new Criterion((unit: Unit, to: Tile, from: Tile = unit.tile()) => {
-        const partner = treatyPartner(
-          unit,
-          to,
-          game.interactions,
-          game.tileImprovements,
-          game.workedTiles
-        );
+      new Criterion(
+        (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean => {
+          const cityState = landKeptOff(game, unit.player(), to);
 
-        return (
-          partner !== null &&
-          isCityState(game, partner) &&
-          // Already inside its borders, they find their way out. A path finder asks with `from` as `to` for a step from a
-          //  tile the player doesn't know.
-          (from === to || holderOf(from) !== partner) &&
-          landCost(game, unit.player(), partner) > 0
-        );
-      }),
+          return (
+            cityState !== null &&
+            // Already on its land, they find their way out. A path finder asks with `from` as `to` for a step from a tile
+            //  the player doesn't know.
+            (from === to || !isLandOf(game, unit.player(), cityState, from))
+          );
+        }
+      ),
+      new Criterion((unit: Unit): boolean => isMilitary(game, unit)),
       new Effect((): boolean => true)
     ),
     new OnLand(

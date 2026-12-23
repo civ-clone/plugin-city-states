@@ -17,7 +17,6 @@
       "@civ-clone/civ1-civilization",
       "@civ-clone/civ1-diplomacy",
       "@civ-clone/civ1-earth-generator",
-      "@civ-clone/civ1-unit",
       "@civ-clone/simple-ai-client"
     ],
     "importsOnly": [
@@ -40,12 +39,12 @@
     "@civ-clone/base-strategy-terrain-work": "^0.1.6",
     "@civ-clone/base-unit-trait-founds-cities": "^0.1.0",
     "@civ-clone/base-unit-trait-terraforms": "^0.1.0",
+    "@civ-clone/base-unit-type-air": "^0.1.0",
     "@civ-clone/city-states": "^0.4.0",
     "@civ-clone/civ1-civilization": "*",
     "@civ-clone/civ1-difficulty": "*",
     "@civ-clone/civ1-diplomacy": "*",
     "@civ-clone/civ1-earth-generator": "^0.1.6",
-    "@civ-clone/civ1-unit": "*",
     "@civ-clone/core-city-build": "^0.1.28",
     "@civ-clone/core-civilization": "^0.1.9",
     "@civ-clone/core-deal": "^0.1.2",
