@@ -1,5 +1,11 @@
 import { Opened, closesWithGame } from '@civ-clone/ui-platform/lib/opened';
-import { Order, cityStateLines } from './cityStates';
+import {
+  Order,
+  cityStateLines,
+  cityStateTable,
+  nationOf,
+  statusOf,
+} from './cityStates';
 import {
   closeWithView,
   registerReport,
@@ -10,6 +16,8 @@ import PluginRequest from '@civ-clone/ui-protocol/Requests/PluginRequest';
 import type { ReportedCityState } from '@civ-clone/base-city-state-influence/report';
 import type Transport from '@civ-clone/ui-client/Transport';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
+import relationStatuses from '@civ-clone/ui-client/lib/relationStatuses';
+import plainText from '@civ-clone/ui-platform/lib/plainText';
 import { t } from 'i18next';
 import { whileOpen } from '@civ-clone/ui-client/lib/mainMenu';
 
@@ -19,52 +27,74 @@ type Told = {
   treasuries?: { yield: { _: string }; value: number }[];
 };
 
-/** The City states report. An order from the page is only heard on the player's own turn, and from nobody watching them. */
-export const cityStatesReport = (
+const told = (player: unknown): ReportedCityState[] =>
+  (player as Told).cityStates ?? [];
+
+/**
+ * `cityState`'s window: how the player stands with it, and what they can do about it. An order from the page is only heard
+ *  on the player's own turn, and from nobody watching them: opened again as one wasn't, it takes none (`canOrder`). `from`
+ *  is the report it was opened from, which an order makes out of date.
+ */
+export const openCityState = (
+  cityState: ReportedCityState,
   player: unknown,
   transport: Transport,
+  from: Opened | null = null,
   canOrder = true
 ): Opened => {
-  const { cityStates = [], treasuries = [] } = player as Told,
+  const { treasuries = [] } = player as Told,
     gold = treasuries.find(({ yield: { _ } }) => _ === 'Gold')?.value ?? 0,
+    order = async (order: Order): Promise<void> => {
+      const stillInGame = whileOpen();
+
+      // What they say is about to change, so they make way for the notice of what came of it.
+      opened.close();
+      from?.close();
+
+      const isHeard = await transport
+        .request(new PluginRequest<boolean>('city-states:heard', null))
+        .catch(() => false);
+
+      // The game was left meanwhile.
+      if (!stillInGame()) {
+        return;
+      }
+
+      if (isHeard) {
+        transport.send('action', order as never);
+
+        return;
+      }
+
+      openCityState(cityState, player, transport, null, false);
+    },
     opened = reports.current().lines({
-      id: 'cityStatesReport',
-      title: t('CityStates.report.title'),
-      lines: cityStateLines(
-        cityStates,
-        gold,
-        canOrder
-          ? async (order: Order) => {
-              const stillInGame = whileOpen();
-
-              // What it says is about to change, so it makes way for the notice of what came of it.
-              opened.close();
-
-              const isHeard = await transport
-                .request(new PluginRequest<boolean>('city-states:heard', null))
-                .catch(() => false);
-
-              // The game was left meanwhile.
-              if (!stillInGame()) {
-                return;
-              }
-
-              if (isHeard) {
-                transport.send('action', order as never);
-
-                return;
-              }
-
-              const refused = cityStatesReport(player, transport, false);
-
-              // As the menu has any report it opens.
-              closesWithGame(refused);
-              closeWithView(refused);
-            }
-          : null
-      ),
+      id: 'cityState',
+      title: nationOf(cityState.civilization),
+      lines: cityStateLines(cityState, gold, canOrder ? order : null),
       transport,
     });
+
+  // As the menu has any report it opens.
+  closesWithGame(opened);
+  closeWithView(opened);
+
+  return opened;
+};
+
+/** The City states report: all the player has met, each of which opens its own window. */
+export const cityStatesReport = (
+  player: unknown,
+  transport: Transport
+): Opened => {
+  const opened = reports.current().lines({
+    id: 'cityStatesReport',
+    title: t('CityStates.report.title'),
+    lines: cityStateTable(told(player), (cityState) =>
+      openCityState(cityState, player, transport, opened)
+    ),
+    transport,
+  });
 
   return opened;
 };
@@ -75,7 +105,30 @@ export default (scope: GameScope): void => {
     group: 'reports',
     open: ({ player, transport }) => cityStatesReport(player, transport),
   });
-  // Given from the report, so they're nothing for the panels to list.
+  // In the Intelligence Report, where a treaty would only say there's peace.
+  scope.register(
+    relationStatuses,
+    'cityStates',
+    (civilization, { player, transport }) => {
+      const cityState = told(player).find(
+        (cityState) => cityState.civilization === civilization
+      );
+
+      return cityState === undefined
+        ? null
+        : {
+            ...statusOf(cityState),
+            window: {
+              label: plainText('CityStates.report.open', {
+                nation: nationOf(civilization),
+              }),
+              open: (from: Opened): void =>
+                void openCityState(cityState, player, transport, from),
+            },
+          };
+    }
+  );
+  // Given from its window, so they're nothing for the panels to list.
   scope.register(playerActions, 'GiveGift', { panel: 'elsewhere' });
   scope.register(playerActions, 'MakePeace', { panel: 'elsewhere' });
 };

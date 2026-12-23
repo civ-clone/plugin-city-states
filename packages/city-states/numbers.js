@@ -11,6 +11,9 @@ exports.influenceNumbers = {
     wronged: -60,
     'wronged-others': 10,
     'peace-after': 10,
+    'on-land': 2,
+    // Unwelcome, but no enemy: computer players leave units about without a thought for it.
+    'on-land-least': -10,
 };
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 exports.gifts = [

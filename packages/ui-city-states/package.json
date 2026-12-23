@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/ui-city-states",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "What civ-clone's renderer shows of the City states add-on: the City states report and its gifts, notices, the names, and the tradition each one's buildings are built in on the 3D map.",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
@@ -21,9 +21,9 @@
     }
   },
   "peerDependencies": {
-    "@civ-clone/base-city-state-influence": "^0.1.0",
+    "@civ-clone/base-city-state-influence": "^0.1.1",
     "@civ-clone/base-civilizations": "^0.1.0",
-    "@civ-clone/city-states": "^0.2.0",
+    "@civ-clone/city-states": "^0.3.0",
     "@civ-clone/core-civilization": "*",
     "@civ-clone/core-data-object": "^0.1.0",
     "@civ-clone/core-game": "^0.1.20",

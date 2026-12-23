@@ -183,6 +183,17 @@ contribute('@civ-clone/ui-city-states', {
       },
     ],
     [
+      'city-state:on-land',
+      (ctx, player: Player, cityState: Player, cost: number) =>
+        player !== ctx.player() || ctx.watching
+          ? null
+          : new Notification(
+              'CityStates.on-land',
+              { civilization: civilizationOf(cityState), cost },
+              true
+            ),
+    ],
+    [
       'city-states:gift',
       (ctx, player: Player, cityState: Player, isTaken: boolean) =>
         player !== ctx.player() || ctx.watching
