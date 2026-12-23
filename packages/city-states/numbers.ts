@@ -1,6 +1,7 @@
 import { InfluenceNumberName } from '@civ-clone/base-city-state-influence/Rules/InfluenceNumber';
 
-/** The numbers influence works by. Being a friend and an ally, and what war costs, are as Civilization V has them. */
+/** The numbers influence works by. Being a friend and an ally, and what war and
+ *  military units on its land cost, are as Civilization V has them. */
 export const influenceNumbers: Record<InfluenceNumberName, number> = {
   friend: 30,
   ally: 60,
@@ -10,9 +11,9 @@ export const influenceNumbers: Record<InfluenceNumberName, number> = {
   wronged: -60,
   'wronged-others': 10,
   'peace-after': 10,
-  'on-land': 2,
-  // Unwelcome, but no enemy: computer players leave units about without a thought for it.
-  'on-land-least': -10,
+  'on-land': 12,
+  // Just short of what a war costs.
+  'on-land-least': -59,
 };
 
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */

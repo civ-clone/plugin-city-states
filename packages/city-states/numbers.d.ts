@@ -1,5 +1,6 @@
 import { InfluenceNumberName } from '@civ-clone/base-city-state-influence/Rules/InfluenceNumber';
-/** The numbers influence works by. Being a friend and an ally, and what war costs, are as Civilization V has them. */
+/** The numbers influence works by. Being a friend and an ally, and what war and
+ *  military units on its land cost, are as Civilization V has them. */
 export declare const influenceNumbers: Record<InfluenceNumberName, number>;
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 export declare const gifts: [gold: number, influence: number][];

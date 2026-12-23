@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AI_GIFT_MARGIN = exports.AI_GIFT_CHANCE = exports.AI_GIFT_RESERVE = exports.GROWTH_STEPS = exports.REPEATED_GIFT = exports.gifts = exports.influenceNumbers = void 0;
-/** The numbers influence works by. Being a friend and an ally, and what war costs, are as Civilization V has them. */
+/** The numbers influence works by. Being a friend and an ally, and what war and
+ *  military units on its land cost, are as Civilization V has them. */
 exports.influenceNumbers = {
     friend: 30,
     ally: 60,
@@ -11,9 +12,9 @@ exports.influenceNumbers = {
     wronged: -60,
     'wronged-others': 10,
     'peace-after': 10,
-    'on-land': 2,
-    // Unwelcome, but no enemy: computer players leave units about without a thought for it.
-    'on-land-least': -10,
+    'on-land': 12,
+    // Just short of what a war costs.
+    'on-land-least': -59,
 };
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 exports.gifts = [
