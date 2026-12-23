@@ -1,6 +1,9 @@
+import { DEFENDERS, STRANDED_TURNS, SURE, insteadOf } from '../lib/atHome';
 import {
   defendersIn,
   isDefender,
+  isDefenderType,
+  wantsUnit,
 } from '@civ-clone/simple-ai-client/lib/City/defence';
 import AIStrategy from '@civ-clone/base-strategy-ai/Strategies/lib/AIStrategy';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
@@ -14,6 +17,7 @@ import TerrainWork from '@civ-clone/base-strategy-terrain-work/Strategies/Unit/T
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+import activate from '@civ-clone/simple-ai-client/lib/Unit/activate';
 import buildItemInCity, {
   ProductionPolicy,
   defaultProductionPolicy,
@@ -32,12 +36,6 @@ import standDown from '@civ-clone/simple-ai-client/lib/Unit/standDown';
 import strength from '@civ-clone/core-unit/strength';
 import { travelToPathEnd } from '@civ-clone/simple-ai-client/lib/Unit/moveUnit';
 import unitTurnContextFor from '@civ-clone/base-strategy-ai/Strategies/lib/unitTurnContextFor';
-
-/** How many units a city state has to guard it before its city builds something else rather than one more. */
-export const GUARD = 4;
-
-/** The fewest defenders it builds before anything else: all it has is one city. */
-export const DEFENDERS = 2;
 
 /** Civilization's judgement, but for how well it guards its city. */
 export const cityStateKnowledge: Knowledge = {
@@ -60,7 +58,7 @@ export const cityStatePolicy: ProductionPolicy = {
 
 /**
  * A city state's computer player keeps to its city. Once that's founded, its units guard it, attack only an enemy next
- *  to them that they're stronger than, and come home if they're away; its Settlers work the land around it; and it builds
+ *  to them that they're much stronger than, and come home if they're away; its Settlers work the land around it; and it builds
  *  for itself, never to explore, to settle, to go to war elsewhere or for the space race.
  *
  * It takes these choices from the rule set's own strategies, and leaves it the rest: research, government, taxes and
@@ -69,6 +67,8 @@ export const cityStatePolicy: ProductionPolicy = {
 export class StayHome extends AIStrategy {
   private _game: Game;
   private _terrainWork: TerrainWork;
+  // Where each unit away from home was first found, and when: only since the game was loaded.
+  private _away: WeakMap<Unit, { tile: Tile; turn: number }> = new WeakMap();
 
   constructor(game: Game) {
     const dependencies = dependenciesFor(game);
@@ -97,6 +97,7 @@ export class StayHome extends AIStrategy {
   async attempt(action: PlayerAction): Promise<boolean> {
     if (action instanceof BeforeTurn) {
       this.forgetAbroad(action.player());
+      this.callHome(action.player());
 
       return true;
     }
@@ -112,44 +113,85 @@ export class StayHome extends AIStrategy {
     return true;
   }
 
-  // With nothing its city needs, the rule set's choice is one more unit. Once the city has its guard, that's the cheapest
-  //  thing it could have in it instead, if there's anything.
+  // The rule set's choice, but for what's no use to it (`insteadOf`).
   private build(player: Player, cityBuild: CityBuild): void {
-    const isUnit = (item: object): boolean =>
-        Object.prototype.isPrototypeOf.call(Unit, item),
-      isWorker = (item: object): boolean =>
-        [FoundsCities, Terraforms].some((TraitType) =>
-          hasTrait(item as typeof Unit, TraitType, this.ruleRegistry())
-        );
+    const dependencies = this.dependencies(),
+      knowledge = this.knowledge(),
+      city = cityBuild.city();
 
     buildItemInCity(
-      this.dependencies(),
+      dependencies,
       player,
       this.memoryFor(player).targets,
-      cityBuild.city(),
+      city,
       cityStatePolicy,
-      this.knowledge()
+      knowledge
     );
 
-    const chosen = cityBuild.building()?.item();
+    const chosen = cityBuild.building()?.item(),
+      instead =
+        chosen === undefined
+          ? null
+          : insteadOf(chosen, cityBuild.available(), {
+              defenders: defendersIn(dependencies, city).length,
+              isDefender: (item) =>
+                Object.prototype.isPrototypeOf.call(Unit, item) &&
+                isDefenderType(dependencies, item),
+              isWorker: (item) =>
+                [FoundsCities, Terraforms].some((TraitType) =>
+                  hasTrait(item as typeof Unit, TraitType, this.ruleRegistry())
+                ),
+              short: wantsUnit(dependencies, knowledge, city),
+            });
 
-    if (
-      chosen === undefined ||
-      !isUnit(chosen) ||
-      isWorker(chosen) ||
-      this._game.units.getByPlayer(player).filter(isDefender).length < GUARD
-    ) {
-      return;
-    }
-
-    const [instead] = cityBuild
-      .available()
-      .filter((buildItem) => !isUnit(buildItem.item()))
-      .sort((a, b) => a.cost().value() - b.cost().value());
-
-    if (instead !== undefined) {
+    if (instead !== null) {
       cityBuild.build(instead.item());
     }
+  }
+
+  // Its soldiers and workers away from its city, from before it kept to it or driven out, are woken to come home, whatever they were left
+  //  doing: one fortified when there was no way back would never be asked again. One that doesn't move for a while is
+  //  disbanded. Others, such as Missionaries and great people, are their own strategies' to move.
+  private callHome(player: Player): void {
+    const cities = this._game.cities.getByPlayer(player),
+      turn = this._game.turn.value();
+
+    this._game.units
+      .getByPlayer(player)
+      .filter(
+        (unit) =>
+          !unit.destroyed() && (isDefender(unit) || unit.hasTrait(Terraforms))
+      )
+      .forEach((unit) => {
+        const tile = unit.tile(),
+          known = this._away.get(unit);
+
+        if (cities.some((city) => city.tiles().includes(tile))) {
+          this._away.delete(unit);
+
+          // In sight of the city: a worker is left to its work.
+          if (
+            unit.hasTrait(Terraforms) ||
+            cities.some((city) => city.tile() === tile)
+          ) {
+            return;
+          }
+        } else if (known?.tile !== tile) {
+          this._away.set(unit, { tile, turn });
+        } else if (turn - known.turn >= STRANDED_TURNS) {
+          const { disband } = lookupActions(unit.actions(tile));
+
+          if (disband) {
+            unit.action(disband);
+
+            return;
+          }
+        }
+
+        if (!unit.active()) {
+          activate(unit);
+        }
+      });
   }
 
   // What the survey found beyond its city is nothing to it: with these on the board, its city would build for them.
@@ -215,15 +257,15 @@ export class StayHome extends AIStrategy {
     }
   }
 
-  // Attacks the enemy next to `unit` it's most sure to beat, if there's one weaker than it: never with the last unit that
-  //  could defend the city it's in.
+  // Attacks the enemy next to `unit` it's most sure to beat, if it's much stronger than one: never with a defender its
+  //  city would miss, nor a city, which it couldn't keep.
   private attackNeighbour(unit: Unit): boolean {
     const city = this._game.cities.getByTile(unit.tile());
 
     if (
       city !== null &&
       isDefender(unit) &&
-      defendersIn(this.dependencies(), city).length < 2
+      defendersIn(this.dependencies(), city).length <= DEFENDERS
     ) {
       return false;
     }
@@ -231,11 +273,12 @@ export class StayHome extends AIStrategy {
     const [best] = unit
       .tile()
       .getNeighbours()
+      .filter((tile: Tile) => this._game.cities.getByTile(tile) === null)
       .map((tile: Tile) => ({
         attack: lookupActions(unit.actions(tile)).attack,
         odds: this.oddsAgainst(unit, tile),
       }))
-      .filter(({ attack, odds }) => attack !== undefined && odds > 1)
+      .filter(({ attack, odds }) => attack !== undefined && odds >= SURE)
       .sort((a, b) => b.odds - a.odds);
 
     if (best === undefined) {

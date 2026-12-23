@@ -29,7 +29,9 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
 
 - A city state is at peace with everyone it meets, and never goes to war itself.
 - It keeps to its city: its computer player (`city-states-civ1/Strategies/StayHome.ts`) guards it and works its land, and
-  never explores, settles or races for space.
+  never explores, settles or builds parts of a spaceship. Its soldiers attack only an enemy beside them that they're much
+  stronger than, and come home if they're away, or are disbanded if they can't. Missionaries and great people, with those
+  add-ons, are still their own strategies' to move.
 - It holds no talks with a leader or a Diplomat. A person can still open them to trade, where the Deals add-on is on.
 - Gifts of gold bring influence, which fades by 1 a turn. With 30 a player is its friend. The one with the most, and at
   least 60, is its ally.
