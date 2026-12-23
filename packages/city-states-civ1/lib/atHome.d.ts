@@ -8,8 +8,12 @@ export declare const STRANDED_TURNS = 10;
 /** How many times stronger than an enemy its unit is before it attacks it. */
 export declare const SURE = 1.5;
 export interface CityNeeds {
-  /** Whether the city has the shields to support another unit. */
-  canKeepUnit: boolean;
+  /** Whether the city has grown since it lost a worker it couldn't support, if it has. */
+  canFound: boolean;
+  /** How many shields the city makes beyond what it spends on the units it supports. */
+  shields: number;
+  /** Whether the city is short of a unit to defend it. */
+  undefended: boolean;
   /** How many units that could defend it are in the city. */
   defenders: number;
   /** Whether a kind of unit could defend a city. */
@@ -27,12 +31,20 @@ export declare const isWonder: (item: object) => boolean;
 export declare const isPart: (item: object) => boolean;
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With none left it's the
- *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
- *  it shields.
+ *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With
+ *  none left it's the city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more
+ *  units would only cost it shields.
  */
 export declare const insteadOf: (
   chosen: object,
   available: BuildItem[],
-  { canKeepUnit, defenders, isDefender, isWorker, short }: CityNeeds
+  {
+    canFound,
+    defenders,
+    isDefender,
+    isWorker,
+    shields,
+    short,
+    undefended,
+  }: CityNeeds
 ) => BuildItem | null;

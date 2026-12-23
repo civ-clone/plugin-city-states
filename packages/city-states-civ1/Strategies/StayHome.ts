@@ -93,8 +93,12 @@ export class StayHome extends AIStrategy {
   private _terrainWork: TerrainWork;
   // The Wonder each city is building only for want of an improvement: only since the game was loaded.
   private _filling: WeakMap<City, object> = new WeakMap();
-  // Where each unit away from home was first found, and when: only since the game was loaded.
-  private _away: WeakMap<Unit, { tile: Tile; turn: number }> = new WeakMap();
+  // The size of each city that lost a worker it couldn't support, before the worker took a citizen: it would only lose
+  //  another, and perhaps a soldier with it, until it has grown. Only since the game was loaded.
+  private _overreached: WeakMap<City, number> = new WeakMap();
+  // The tiles each unit away from home has been on, and when it last came to a new one: only since the game was loaded.
+  private _away: WeakMap<Unit, { tiles: Set<Tile>; turn: number }> =
+    new WeakMap();
 
   constructor(game: Game) {
     const dependencies = dependenciesFor(game);
@@ -108,6 +112,12 @@ export class StayHome extends AIStrategy {
       civ1TerrainPolicy,
       travelToPathEnd
     );
+
+    game.engine.on('unit:unsupported', (city: City, unit: Unit): void => {
+      if (isCityState(game, city.player()) && unit.hasTrait(Terraforms)) {
+        this._overreached.set(city, this.sizeOf(city) + 1);
+      }
+    });
   }
 
   handles(action: PlayerAction): boolean {
@@ -140,6 +150,19 @@ export class StayHome extends AIStrategy {
     return true;
   }
 
+  private sizeOf(city: City): number {
+    return this._game.cityGrowth.getByCity(city)?.size() ?? 0;
+  }
+
+  private isWorker(item: object): boolean {
+    return (
+      Object.prototype.isPrototypeOf.call(Unit, item) &&
+      [FoundsCities, Terraforms].some((TraitType) =>
+        hasTrait(item as typeof Unit, TraitType, this.ruleRegistry())
+      )
+    );
+  }
+
   // The rule set's choice, but for what's no use to it (`insteadOf`).
   private build(player: Player, cityBuild: CityBuild): void {
     const dependencies = this.dependencies(),
@@ -160,16 +183,15 @@ export class StayHome extends AIStrategy {
         chosen === undefined
           ? null
           : insteadOf(chosen, cityBuild.available(), {
-              canKeepUnit: couldKeepAnother(city),
+              canFound: this.sizeOf(city) > (this._overreached.get(city) ?? 0),
               defenders: defendersIn(dependencies, city).length,
               isDefender: (item) =>
                 Object.prototype.isPrototypeOf.call(Unit, item) &&
                 isDefenderType(dependencies, item),
-              isWorker: (item) =>
-                [FoundsCities, Terraforms].some((TraitType) =>
-                  hasTrait(item as typeof Unit, TraitType, this.ruleRegistry())
-                ),
+              isWorker: (item) => this.isWorker(item),
+              shields: netShields(city),
               short: wantsUnit(dependencies, knowledge, city),
+              undefended: wantsDefender(dependencies, knowledge, city),
             });
 
     if (instead === null) {
@@ -217,9 +239,10 @@ export class StayHome extends AIStrategy {
       });
   }
 
-  // Its soldiers and workers away from its city, from before it kept to it or driven out, are woken to come home, whatever they were left
-  //  doing: one fortified when there was no way back would never be asked again. One that doesn't move for a while is
-  //  disbanded. Others, such as Missionaries and great people, are their own strategies' to move.
+  // Its soldiers and workers away from its city, from before it kept to it or driven out, are woken to come home,
+  //  whatever they were left doing: one fortified when there was no way back would never be asked again. One that comes
+  //  to no tile it hasn't been on for a while is getting nowhere, blocked or walking to and fro, and is disbanded, as near
+  //  as the tiles its city works. Others, such as Missionaries and great people, are their own strategies' to move.
   private callHome(player: Player): void {
     const cities = this._game.cities.getByPlayer(player),
       turn = this._game.turn.value();
@@ -234,18 +257,24 @@ export class StayHome extends AIStrategy {
         const tile = unit.tile(),
           known = this._away.get(unit);
 
-        if (cities.some((city) => city.tiles().includes(tile))) {
+        // A worker is left to its work on the city's tiles.
+        if (
+          cities.some((city) =>
+            unit.hasTrait(Terraforms)
+              ? city.tiles().includes(tile)
+              : city.tile() === tile
+          )
+        ) {
           this._away.delete(unit);
 
-          // In sight of the city: a worker is left to its work.
-          if (
-            unit.hasTrait(Terraforms) ||
-            cities.some((city) => city.tile() === tile)
-          ) {
-            return;
-          }
-        } else if (known?.tile !== tile) {
-          this._away.set(unit, { tile, turn });
+          return;
+        }
+
+        if (known === undefined) {
+          this._away.set(unit, { tiles: new Set([tile]), turn });
+        } else if (!known.tiles.has(tile)) {
+          known.tiles.add(tile);
+          known.turn = turn;
         } else if (turn - known.turn >= STRANDED_TURNS) {
           const { disband } = lookupActions(unit.actions(tile));
 

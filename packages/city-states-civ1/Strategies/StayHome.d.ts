@@ -19,10 +19,13 @@ export declare class StayHome extends AIStrategy {
   private _game;
   private _terrainWork;
   private _filling;
+  private _overreached;
   private _away;
   constructor(game: Game);
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction): Promise<boolean>;
+  private sizeOf;
+  private isWorker;
   private build;
   private reconsider;
   private callHome;

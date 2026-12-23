@@ -34,14 +34,22 @@ const offered = (...items: [object, number][]): BuildItem[] =>
   choice = (
     chosen: object,
     available = everything,
-    { canKeepUnit = true, defenders = GUARD, short = false } = {}
+    {
+      defenders = GUARD,
+      canFound = true,
+      shields = 1,
+      short = false,
+      undefended = false,
+    } = {}
   ): object | null =>
     insteadOf(chosen, available, {
-      canKeepUnit,
       defenders,
       isDefender: (item) => item === Guard,
       isWorker: (item) => item === Worker,
+      canFound,
+      shields,
       short,
+      undefended,
     })?.item() ?? null;
 
 describe('What a city state’s city builds', (): void => {
@@ -67,15 +75,29 @@ describe('What a city state’s city builds', (): void => {
     );
   });
 
-  it('should be no unit, nor a worker, that it couldn’t support, unless it’s short of one', (): void => {
-    [Guard, Worker].forEach((item) => {
-      expect(
-        choice(item, everything, { canKeepUnit: false, defenders: 1 })
-      ).to.equal(Temple);
-      expect(
-        choice(item, everything, { canKeepUnit: false, short: true })
-      ).to.equal(null);
-    });
+  it('should be no unit it couldn’t support, even to keep order, unless it’s short of a defender', (): void => {
+    expect(choice(Guard, everything, { defenders: 1, shields: 0 })).to.equal(
+      Temple
+    );
+    expect(
+      choice(Guard, everything, { defenders: 2, shields: 0, short: true })
+    ).to.equal(Temple);
+    expect(
+      choice(Guard, everything, {
+        defenders: 1,
+        shields: 0,
+        short: true,
+        undefended: true,
+      })
+    ).to.equal(null);
+    expect(choice(Guard, everything, { defenders: 1, shields: 1 })).to.equal(
+      null
+    );
+  });
+
+  it('should be no worker until it has grown past the size it lost one at', (): void => {
+    expect(choice(Worker, everything, { canFound: false })).to.equal(Temple);
+    expect(choice(Worker)).to.equal(null);
   });
 
   it('should never be a part of a spaceship', (): void => {
