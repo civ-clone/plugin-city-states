@@ -3,6 +3,7 @@ import {
   Caravan,
   Sail,
   Settlers,
+  Trireme,
   Warrior,
 } from '@civ-clone/civ1-unit/Units';
 import {
@@ -25,16 +26,17 @@ import City from '@civ-clone/core-city/City';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import FreeRailroadMove from '@civ-clone/civ1-unit/Rules/FreeRailroadMove';
 import Game from '@civ-clone/core-game/Game';
 import Generator from '@civ-clone/core-world-generator/Generator';
-import { Grassland } from '@civ-clone/civ1-world/Terrains';
+import { Grassland, Ocean } from '@civ-clone/civ1-world/Terrains';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import Move from '@civ-clone/library-unit/Actions/Move';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import LeaveLand from '../Strategies/LeaveLand';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
-import { Road } from '@civ-clone/civ1-world/TileImprovements';
+import { Railroad, Road } from '@civ-clone/civ1-world/TileImprovements';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
@@ -48,20 +50,30 @@ import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
 import registerLeaveLand from '../registerLeaveLand';
+import { STAY_HOME_PRIORITY } from '../registerStayHome';
 import registerRelations from '../registerRelations';
 import { register as registerUnits } from '@civ-clone/civ1-unit/registerRules';
 
+// Grassland, but for the sea where `isLand` says there's none.
 class Plain extends Generator {
+  isLand = (x: number, y: number): boolean => true;
+
   async generate(): Promise<Terrain[]> {
     return new Array(this.height() * this.width())
       .fill(0)
-      .map((): Terrain => new Grassland());
+      .map(
+        (_: unknown, i: number): Terrain =>
+          this.isLand(i % this.width(), Math.floor(i / this.width()))
+            ? new Grassland()
+            : new Ocean()
+      );
   }
 }
 
 // A player who has met a city state, and another civilization, each of which works a tile with a Road: `land`, `theirs`.
-const start = async () => {
-  const game = new Game();
+const start = async (isLand = (x: number, y: number): boolean => true) => {
+  const game = new Game(),
+    generator = Object.assign(new Plain(10, 10), { isLand });
 
   registerUnits(game);
   registerDiplomacy(game);
@@ -75,11 +87,7 @@ const start = async () => {
     ...cityMoved(game.rules, game.workedTiles)
   );
 
-  const world = await new World(
-      new Plain(10, 10),
-      game.rules,
-      game.landMasses
-    ).build(),
+  const world = await new World(generator, game.rules, game.landMasses).build(),
     [one, held, rival] = cityStates.slice(0, 3).map(([CivilizationType]) => {
       const player = new Player(game.rules);
 
@@ -151,6 +159,7 @@ const start = async () => {
     };
 
   return {
+    world,
     beside,
     edge,
     outside,
@@ -250,6 +259,129 @@ describe('A city state’s land', (): void => {
       expect(handled(asleep)).to.be.false;
       expect(outside.isLand()).to.be.true;
     }
+  });
+
+  // A strip of land along y = 5, with a way off it at 4,4, which a rival blocks, and another down x = 2.
+  const strip = (x: number, y: number): boolean =>
+      y === 5 || (x === 4 && y === 4) || (x === 2 && y > 5 && y < 9),
+    leaving = ({
+      game,
+      one,
+    }: {
+      game: Game;
+      one: Player;
+    }): { handles(unit: Unit): boolean; attempt(unit: Unit): boolean } => {
+      registerLeaveLand(game);
+
+      const leaveLand = game.strategies
+        .entries()
+        .find(
+          (strategy): strategy is LeaveLand => strategy instanceof LeaveLand
+        )!;
+
+      return {
+        handles: (unit) => leaveLand.handles(new PlayerAction(one, unit)),
+        attempt: (unit) => leaveLand.attempt(new PlayerAction(one, unit)),
+      };
+    };
+
+  it('should be left by another way where the first is blocked, a step a turn or by free railroads', async (): Promise<void> => {
+    for (const isFree of [false, true]) {
+      const { game, held, land, make, one, theirs, world } = await start(strip),
+        rival = game.players.entries().find((p) => ![one, held].includes(p))!,
+        guard = new Warrior(
+          null,
+          rival,
+          world.get(4, 4),
+          game.rules,
+          game.transports
+        ),
+        warrior = make(Warrior, land),
+        { attempt, handles } = leaving({ game, one });
+
+      if (!game.units.includes(guard)) {
+        game.units.register(guard);
+      }
+
+      if (isFree) {
+        [land, world.get(3, 5), world.get(2, 6), world.get(2, 7)].forEach(
+          (tile) =>
+            game.tileImprovements.register(
+              new Road(tile, game.rules),
+              new Railroad(tile, game.rules)
+            )
+        );
+        game.rules.unregister(...game.rules.get(FreeRailroadMove));
+      }
+
+      let turns = 0;
+
+      for (; turns < 12 && handles(warrior); turns++) {
+        warrior.setActive(true);
+        warrior.moves().set(1);
+        expect(attempt(warrior)).to.be.true;
+      }
+
+      expect(isLandOf(game, one, held, warrior.tile())).to.be.false;
+      expect(turns).to.be.lessThan(isFree ? 2 : 8);
+      expect(theirs).not.to.equal(warrior.tile());
+    }
+  });
+
+  it('should leave soldiers with no way off to rest, and a person’s to them', async (): Promise<void> => {
+    // An island no bigger than the city's land.
+    const { game, land, make, one } = await start(
+        (x, y) => (y === 5 && x < 4) || (y === 5 && x > 5)
+      ),
+      warrior = make(Warrior, land),
+      { attempt, handles } = leaving({ game, one });
+
+    expect(handles(warrior)).to.be.true;
+    expect(attempt(warrior)).to.be.false;
+    expect(warrior.tile()).to.equal(land);
+    warrior.setActive(false);
+    game.strategies
+      .entries()
+      .find((strategy) => strategy instanceof LeaveLand)!
+      .attempt(new BeforeTurn(one, one));
+    expect(warrior.active()).to.be.false;
+
+    game.clients.register(new Client(one));
+    expect(handles(warrior)).to.be.false;
+  });
+
+  it('should not be left by a ship for the open sea, where it could be lost', async (): Promise<void> => {
+    const { game, held, make, one, world } = await start((x, y) => y === 5),
+      [city] = game.cities.getByPlayer(held),
+      ship = make(Trireme, world.get(1, 6)),
+      { attempt } = leaving({ game, one });
+
+    [8, 9, 0, 1, 2, 3, 4].forEach((x) =>
+      [6, 7, 8].forEach((y) =>
+        game.extension(tileOwners).claim(world.get(x, y), city)
+      )
+    );
+    ship.moves().set(ship.movement().value());
+    attempt(ship);
+    expect(ship.destroyed()).to.be.false;
+    expect(ship.tile().isCoast()).to.be.true;
+  });
+
+  it('should be left before a computer player’s other plans for its soldiers', async (): Promise<void> => {
+    const { game, one } = await start();
+
+    leaving({ game, one });
+
+    const leaveLand = game.strategies
+      .entries()
+      .find((strategy) => strategy instanceof LeaveLand)!;
+
+    expect(
+      [
+        new PlayerAction(one, Object.create(Unit.prototype)),
+        new BeforeTurn(one, one),
+      ].map((action) => leaveLand.priority(action).value())
+    ).to.eql([STAY_HOME_PRIORITY, Infinity]);
   });
 
   it('should be nothing to aircraft', async (): Promise<void> => {

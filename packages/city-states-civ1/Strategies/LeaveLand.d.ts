@@ -8,12 +8,14 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
  */
 export declare class LeaveLand extends AIStrategy {
   private _game;
+  private _blocked;
   constructor(game: Game);
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction): boolean;
   private isUnwelcome;
   private wake;
   private leave;
+  private blockedFor;
   private nextStep;
 }
 export default LeaveLand;

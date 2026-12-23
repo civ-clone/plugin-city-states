@@ -69,7 +69,7 @@
     "@civ-clone/core-world-generator": "^0.1.12",
     "@civ-clone/core-world-path": "^0.1.0",
     "@civ-clone/library-diplomacy": "^0.1.11",
-    "@civ-clone/simple-ai-client": "github:civ-clone/simple-ai-client#523f6dfe60d4396d5859b54774ac985e5d899071",
+    "@civ-clone/simple-ai-client": "github:civ-clone/simple-ai-client#914c866ce63d657805a59895d0d9344143717971",
     "@types/chai": "^4.0.0",
     "@types/mocha": "^10.0.0",
     "@types/node": "^22.0.0",

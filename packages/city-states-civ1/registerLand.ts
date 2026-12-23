@@ -96,7 +96,7 @@ export const registerLand = (game: Game): void => {
     ),
     new Impassable(
       'city-states-civ1:unit/impassable/costly-land',
-      // The cheapest first: a route asks of every step.
+      // A route asks of every step, and working out a unit's attack is the dearest, so it's asked last.
       new Criterion(
         (unit: Unit): boolean => !isHuman(unit.player(), game.clients)
       ),

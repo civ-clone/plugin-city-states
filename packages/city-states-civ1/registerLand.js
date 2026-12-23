@@ -63,7 +63,7 @@ exports.landKeptOff = landKeptOff;
  */
 const registerLand = (game) => {
     game.rules.register(new MayEnterLand_1.default('city-states-civ1:unit/may-enter-land/city-state', new Criterion_1.default((unit, tile, partner) => (0, cityStateOf_1.isCityState)(game, partner)), new Effect_1.default(() => true)), new Impassable_1.default('city-states-civ1:unit/impassable/costly-land', 
-    // The cheapest first: a route asks of every step.
+    // A route asks of every step, and working out a unit's attack is the dearest, so it's asked last.
     new Criterion_1.default((unit) => !(0, isHuman_1.default)(unit.player(), game.clients)), new Criterion_1.default((unit, to, from = unit.tile()) => {
         const cityState = (0, exports.landKeptOff)(game, unit.player(), to);
         return (cityState !== null &&

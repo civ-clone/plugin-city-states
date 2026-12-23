@@ -12,11 +12,15 @@ const moveUnit_1 = require("@civ-clone/simple-ai-client/lib/Unit/moveUnit");
 const knowledge_1 = __importDefault(require("@civ-clone/simple-ai-client/lib/Civ1/knowledge"));
 const CityState_1 = require("@civ-clone/base-city-state/CityState");
 const Dependencies_1 = require("@civ-clone/base-strategy-ai/lib/Dependencies");
+const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"));
 const isUnitAction_1 = __importDefault(require("@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction"));
 const followPath_1 = require("@civ-clone/base-strategy-ai/lib/Unit/followPath");
 const reachable_1 = require("@civ-clone/base-strategy-ai/lib/Unit/reachable");
 // How far out of its way a unit looks for a way off: further than any city's land goes.
 const TILES_TRIED = 200;
+// How many turns a unit remembers a step it couldn't take: what stood in its way may have moved since.
+const REMEMBERED_FOR = 10;
+const stepBetween = (from, to) => [from.x(), from.y(), to.x(), to.y()].join();
 /**
  * A computer player's military units leave a city state's land where being there costs influence: they were there before
  *  the two met, or while they were at war or friends. Their routes and steps go round it (`registerLand`), so they don't
@@ -25,6 +29,9 @@ const TILES_TRIED = 200;
 class LeaveLand extends AIStrategy_1.default {
     constructor(game) {
         super((0, Dependencies_1.dependenciesFor)(game), knowledge_1.default);
+        // The steps each unit found it couldn't take (a rival's zone of control, or someone's treaty, stops it), so that it
+        //  looks for another way rather than walk back and forth to the same one. Only since the game was loaded.
+        this._blocked = new WeakMap();
         this._game = game;
     }
     handles(action) {
@@ -42,6 +49,8 @@ class LeaveLand extends AIStrategy_1.default {
     isUnwelcome(unit) {
         var _a;
         return (!unit.destroyed() &&
+            // A person's units are theirs to move.
+            !(0, isHuman_1.default)(unit.player(), this._game.clients) &&
             (0, registerLand_1.isMilitary)(this._game, unit) &&
             // One aboard a ship goes where the ship does.
             ((_a = (0, reachable_1.terrainFor)(unit)) === null || _a === void 0 ? void 0 : _a(unit.tile())) === true &&
@@ -56,13 +65,11 @@ class LeaveLand extends AIStrategy_1.default {
             this.nextStep(unit) !== null)
             .forEach((unit) => (0, activate_1.default)(unit));
     }
-    // Answers whether it went anywhere: one that can't is left to the other strategies.
+    // Answers whether it got off, or has made what moves it could: one that can't is left to the other strategies.
     leave(player, unit) {
-        let left = false;
-        for (let steps = 0; steps < TILES_TRIED &&
-            unit.active() &&
-            unit.moves().value() >= 0.1 &&
-            this.isUnwelcome(unit); steps++) {
+        const canGoOn = () => unit.active() && unit.moves().value() >= 0.1 && this.isUnwelcome(unit);
+        // Each step back is for a step it now knows it can't take, so it ends, even along a railroad where steps are free.
+        for (let steps = 0; steps < TILES_TRIED && canGoOn(); steps++) {
             const step = this.nextStep(unit), from = unit.tile();
             if (step === null) {
                 break;
@@ -70,26 +77,43 @@ class LeaveLand extends AIStrategy_1.default {
             // Wherever it was going, it was by way of here.
             this.memoryFor(player).unitPathData.delete(unit);
             unit.action(step);
-            if (unit.tile() === from) {
+            if (unit.destroyed() || unit.tile() === from) {
                 break;
             }
-            left = true;
         }
-        return left;
+        return !canGoOn();
     }
-    // The first step of the shortest way off, by tiles no one else has a unit or a city on.
+    blockedFor(unit) {
+        const turn = this._game.turn.value(), known = this._blocked.get(unit);
+        if (known !== undefined && turn - known.since < REMEMBERED_FOR) {
+            return known.steps;
+        }
+        const steps = new Set();
+        this._blocked.set(unit, { since: turn, steps });
+        return steps;
+    }
+    // The first step of the shortest way off, by tiles no one else has a unit or a city on and steps not known to be blocked.
+    //  A ship only takes one it can get back to the coast after.
     nextStep(unit) {
         const canCross = (0, reachable_1.terrainFor)(unit), player = unit.player(), isOpen = (tile) => canCross(tile) &&
             [
                 this._game.cities.getByTile(tile),
                 ...this._game.units.getByTile(tile),
-            ].every((there) => !there || there.player() === player), start = unit.tile(), seen = new Set([start]), queue = [];
+            ].every((there) => !there || there.player() === player), blocked = this.blockedFor(unit), start = unit.tile(), seen = new Set([start]), queue = [];
         start
             .getNeighbours()
             .filter(isOpen)
             .forEach((tile) => {
             const [first] = (0, followPath_1.peacefulMoves)(unit.actions(tile)).filter((action) => !(0, moveUnit_1.breaksTreaty)(action));
-            if (first !== undefined) {
+            // With no moves it's offered none, which says nothing of the way.
+            if (first === undefined) {
+                if (unit.moves().value() >= 0.1) {
+                    blocked.add(stepBetween(start, tile));
+                }
+                return;
+            }
+            blocked.delete(stepBetween(start, tile));
+            if (this.knowledge().canReturnAfter(this.dependencies(), player, unit, first)) {
                 seen.add(tile);
                 queue.push({ tile, first });
             }
@@ -101,7 +125,9 @@ class LeaveLand extends AIStrategy_1.default {
             }
             tile
                 .getNeighbours()
-                .filter((next) => !seen.has(next) && isOpen(next))
+                .filter((next) => !seen.has(next) &&
+                isOpen(next) &&
+                !blocked.has(stepBetween(tile, next)))
                 .forEach((next) => {
                 seen.add(next);
                 queue.push({ tile: next, first });
