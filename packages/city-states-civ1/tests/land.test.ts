@@ -2,6 +2,7 @@ import { Caravan, Sail, Settlers, Warrior } from '@civ-clone/civ1-unit/Units';
 import {
   addInfluence,
   influenceOf,
+  isOnLand,
   standingWith,
   wrong,
 } from '@civ-clone/base-city-state-influence/standing';
@@ -15,11 +16,14 @@ import cityTiles from '@civ-clone/civ1-city/Rules/City/tiles';
 import registerLand, { isLandOf } from '../registerLand';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import City from '@civ-clone/core-city/City';
+import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Game from '@civ-clone/core-game/Game';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import { Grassland } from '@civ-clone/civ1-world/Terrains';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
+import Move from '@civ-clone/library-unit/Actions/Move';
+import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Player from '@civ-clone/core-player/Player';
 import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import Terrain from '@civ-clone/core-terrain/Terrain';
@@ -154,39 +158,40 @@ const start = async () => {
 };
 
 describe('A city state’s land', (): void => {
-  it('should be open to a unit that can’t attack, but not to soldiers', async (): Promise<void> => {
-    const { beside, game, held, land, make, names, one } = await start(),
+  it('should be open to every unit, soldiers included, with its peace unbroken', async (): Promise<void> => {
+    const { beside, game, go, held, land, make, names, one } = await start(),
+      warrior = make(Warrior, beside);
+
+    expect(names(make(Settlers, beside), land)).to.eql(['Move']);
+    expect(names(make(Caravan, beside), land)).to.eql(['Move']);
+    expect(names(warrior, land)).to.eql(['Move']);
+    go(warrior, land);
+    expect(warrior.tile()).to.equal(land);
+    expect(atPeace(dependenciesOf(game), one, held)).to.be.true;
+    expect(influenceOf(game, one, held)).to.equal(0);
+    // Pillaging it is another matter.
+    warrior.moves().set(1);
+    expect(names(warrior, land)).to.include('SneakPillage');
+    expect(names(warrior, land)).not.to.include('Pillage');
+  });
+
+  it('should be gone round by a computer player’s soldiers while it would cost them', async (): Promise<void> => {
+    const { beside, game, held, land, make, one } = await start(),
+      settlers = make(Settlers, beside),
+      warrior = make(Warrior, beside),
       isKeptOff = (unit: Unit): boolean =>
         game.rules
           .process(Impassable, unit, land, beside)
           .some((answer) => answer);
 
-    expect(names(make(Settlers, beside), land)).to.eql(['Move']);
-    expect(names(make(Caravan, beside), land)).to.eql(['Move']);
-    expect(names(make(Warrior, beside), land)).to.include('SneakMove');
-    expect(isKeptOff(make(Settlers, beside))).to.be.false;
-    expect(isKeptOff(make(Warrior, beside))).to.be.true;
-    expect(atPeace(dependenciesOf(game), one, held)).to.be.true;
-  });
+    expect([settlers, warrior].map(isKeptOff)).to.eql([false, true]);
+    addInfluence(game, one, held, 30);
+    expect(isKeptOff(warrior)).to.be.false;
+    addInfluence(game, one, held, -30);
+    expect(isKeptOff(warrior)).to.be.true;
 
-  it('should be closed to a ship with soldiers aboard, where its borders reach the sea', async (): Promise<void> => {
-    const { beside, game, held, land, make } = await start(),
-      { mayEnterLand } = await import(
-        '@civ-clone/base-diplomacy/lib/mayEnterLand'
-      ),
-      ship = make(Sail, beside) as Unit & { stow(unit: Unit): boolean },
-      mayEnter = (): boolean =>
-        mayEnterLand({ ruleRegistry: game.rules }, ship, land, held);
-
-    // A Sail can attack.
-    expect(mayEnter()).to.be.false;
-
-    ship.attack = (() => ({ value: () => 0 })) as unknown as Unit['attack'];
-    expect(mayEnter()).to.be.true;
-    ship.stow(make(Settlers, beside));
-    expect(mayEnter()).to.be.true;
-    ship.stow(make(Warrior, beside));
-    expect(mayEnter()).to.be.false;
+    game.clients.register(new Client(one));
+    expect(isKeptOff(warrior)).to.be.false;
   });
 
   it('should leave another civilization’s as it was', async (): Promise<void> => {
@@ -200,24 +205,65 @@ describe('A city state’s land', (): void => {
     );
   });
 
-  it('should cost influence each turn that ends there, once however many units', async (): Promise<void> => {
+  it('should cost influence each turn that ends with soldiers there, once however many, and nothing for the rest', async (): Promise<void> => {
     const { edge, game, go, held, land, make, one, outside, turn } =
         await start(),
-      settlers = make(Settlers, outside);
+      settlers = make(Settlers, outside),
+      warrior = make(Warrior, outside);
 
-    addInfluence(game, one, held, 20);
-    expect(turn()).to.equal(19);
+    addInfluence(game, one, held, 29);
+    expect(turn()).to.equal(28);
     go(settlers, edge);
-    expect(turn()).to.equal(16);
-    go(settlers, land);
+    make(Caravan, edge);
+    expect(turn()).to.equal(27);
+    go(warrior, edge);
+    expect(turn()).to.equal(14);
+    go(warrior, land);
     // Its city can't work the tile while they're there, but it's its land still.
     expect(game.workedTiles.getByTile(land)).to.be.null;
-    expect(turn()).to.equal(13);
-    make(Caravan, land);
-    expect(turn()).to.equal(10);
-    addInfluence(game, one, held, 30);
+    expect(turn()).to.equal(1);
+    make(Warrior, land);
+    expect(turn()).to.equal(-10);
+    addInfluence(game, one, held, 49);
     expect(standingWith(game, one, held)).to.equal('friend');
-    expect(turn()).to.equal(39);
+    expect(turn()).to.equal(38);
+  });
+
+  it('should take influence below 0, but no lower than −59, with its peace unbroken', async (): Promise<void> => {
+    const { edge, game, go, held, make, one, outside, turn } = await start();
+
+    go(make(Warrior, outside), edge);
+    // It fades back towards 0 all the while.
+    expect([turn(), turn(), turn(), turn(), turn()]).to.eql([
+      -11, -22, -33, -44, -55,
+    ]);
+    expect(Math.min(turn(), turn(), turn())).to.equal(-58);
+    expect(atPeace(dependenciesOf(game), one, held)).to.be.true;
+  });
+
+  it('should count soldiers aboard a ship that can’t attack', async (): Promise<void> => {
+    const { edge, game, go, held, make, one, outside, told } = await start(),
+      ship = make(Sail, outside) as Unit & { stow(unit: Unit): boolean };
+
+    ship.attack = (() => ({ value: () => 0 })) as unknown as Unit['attack'];
+
+    const arrive = (): number => {
+      game.rules.process(
+        Moved,
+        ship,
+        new Move(outside, edge, ship, game.rules)
+      );
+
+      return told.length;
+    };
+
+    ship.setTile(edge);
+    expect(arrive()).to.equal(0);
+    ship.stow(make(Settlers, edge));
+    expect(arrive()).to.equal(0);
+    ship.stow(make(Warrior, edge));
+    expect(arrive()).to.equal(1);
+    expect(isOnLand(game, one, held)).to.be.true;
   });
 
   it('should be what its city could work, but for what one of theirs could, or what it holds where there are borders', async (): Promise<void> => {
@@ -259,10 +305,10 @@ describe('A city state’s land', (): void => {
 
   it('should be told of as they get there, but not to friends, in a war, or again soon after', async (): Promise<void> => {
     const { edge, game, go, held, make, one, outside, told } = await start(),
-      settlers = make(Settlers, outside),
+      warrior = make(Warrior, outside),
       visit = (): number => {
-        go(settlers, edge);
-        go(settlers, outside);
+        go(warrior, edge);
+        go(warrior, outside);
 
         return told.length;
       },
@@ -276,7 +322,7 @@ describe('A city state’s land', (): void => {
     expect(visit()).to.equal(0);
     addInfluence(game, one, held, -10);
     expect(visit()).to.equal(1);
-    expect(told[0]).to.eql([one, held, 2]);
+    expect(told[0]).to.eql([one, held, 12]);
     expect(influenceOf(game, one, held)).to.equal(20);
     expect(visit()).to.equal(1);
     wait();
@@ -289,30 +335,17 @@ describe('A city state’s land', (): void => {
   it('should be told of once they meet, where they were there before', async (): Promise<void> => {
     const { edge, game, go, held, land, make, one, outside, told, turn } =
         await start(),
-      settlers = make(Settlers, outside),
+      warrior = make(Warrior, outside),
       contacts = game.interactions
         .getByPlayers(one, held)
         .filter((interaction) => interaction instanceof Contact);
 
     game.interactions.unregister(...contacts);
-    go(settlers, edge);
+    go(warrior, edge);
     expect([turn(), told.length]).to.eql([0, 0]);
     game.interactions.register(...contacts);
-    go(settlers, land);
+    go(warrior, land);
     expect([influenceOf(game, one, held), told.length]).to.eql([0, 1]);
-    expect(turn()).to.equal(-1);
-  });
-
-  it('should be told of to no one whose soldiers have just broken its peace there', async (): Promise<void> => {
-    const { beside, game, held, land, make, one, told } = await start(),
-      warrior = make(Warrior, beside);
-
-    warrior
-      .actions(land)
-      .find((action) => action.constructor.name === 'SneakMove')!
-      .perform();
-    expect(warrior.tile()).to.equal(land);
-    expect(influenceOf(game, one, held)).to.equal(-60);
-    expect(told).to.eql([]);
+    expect(turn()).to.equal(-11);
   });
 });

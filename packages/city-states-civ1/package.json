@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/city-states-civ1",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "What Civilization's rules need of the City states add-on: war and peace with a city state, a national theme each, borrowed from one of Civilization's own, and their real place on every Earth map.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",
@@ -39,11 +39,12 @@
     "@civ-clone/base-strategy-terrain-work": "^0.1.6",
     "@civ-clone/base-unit-trait-founds-cities": "^0.1.0",
     "@civ-clone/base-unit-trait-terraforms": "^0.1.0",
-    "@civ-clone/city-states": "^0.3.0",
+    "@civ-clone/city-states": "^0.4.0",
     "@civ-clone/civ1-civilization": "*",
     "@civ-clone/civ1-difficulty": "*",
     "@civ-clone/civ1-diplomacy": "*",
     "@civ-clone/civ1-earth-generator": "^0.1.6",
+    "@civ-clone/civ1-unit": "*",
     "@civ-clone/core-city-build": "^0.1.28",
     "@civ-clone/core-civilization": "^0.1.9",
     "@civ-clone/core-deal": "^0.1.2",
@@ -58,6 +59,7 @@
     "@civ-clone/core-unit": "^0.1.37",
     "@civ-clone/core-wonder": "^0.1.5",
     "@civ-clone/core-world": "^0.1.27",
+    "@civ-clone/core-world-path": "^0.1.0",
     "@civ-clone/library-diplomacy": "^0.1.11",
     "@civ-clone/simple-ai-client": "*"
   }

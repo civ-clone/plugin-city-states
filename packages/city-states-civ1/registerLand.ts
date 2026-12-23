@@ -1,12 +1,14 @@
 import {
-  standingCityStates,
   knowsOfLand,
+  landCost,
+  standingCityStates,
   tellOfLand,
 } from '@civ-clone/base-city-state-influence/standing';
 import Action from '@civ-clone/core-unit/Action';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
+import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import MayEnterLand from '@civ-clone/base-diplomacy/Rules/MayEnterLand';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import OnLand from '@civ-clone/base-city-state-influence/Rules/OnLand';
@@ -14,9 +16,17 @@ import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { heldBy, holderOf } from '@civ-clone/core-territory/TileOwner';
+import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import treatyPartner from '@civ-clone/civ1-unit/lib/treatyPartner';
 import { isCityState } from '@civ-clone/base-city-state/cityStateOf';
 
-const isArmed = (unit: Unit): boolean => unit.attack().value() > 0;
+const isArmed = (unit: Unit): boolean => unit.attack().value() > 0,
+  // It can attack, or carries units that can.
+  isMilitary = (game: Game, unit: Unit): boolean =>
+    isArmed(unit) ||
+    game.transports
+      .getByTransport(unit as any)
+      .some((manifest) => isArmed(manifest.unit()));
 
 // The tiles `cityState` could count as its land: what its cities hold, where the game has borders, or else could work.
 const claimedBy = (game: Game, cityState: Player): Tile[] =>
@@ -48,28 +58,49 @@ export const isLandOf = (
         .some((city) => city.tiles().includes(tile))));
 
 /**
- * A city state's land. A move onto the land of anyone you have a treaty with breaks it, by Civilization's rules, but:
+ * A city state's land. A move onto the land of anyone you have a treaty with breaks it, by Civilization's rules, but a city
+ *  state's is open to all, and only what a player does there (an attack, pillaging) breaks its peace:
  *
- * - a unit that can't attack, and carries none that can, moves onto a city state's without a word. Soldiers
- *   break the peace where the treaty covers the tile (one it works and has improved, or any inside its borders), as does
- *   pillaging;
- * - each turn a player ends with units there, of any kind, costs them influence, unless they're its friend (`OnLand`),
- *   which they're told as the first of them gets there (`tellOfLand`).
+ * - a unit that can't attack comes and goes for nothing;
+ * - each turn a player ends with military units there, any that can attack, costs them influence, unless they're its
+ *   friend (`OnLand`), which they're told as the first of them gets there (`tellOfLand`);
+ * - computer players' military units go round it where that would cost them, as they do any treaty partner's: they'd
+ *   lose influence for a short cut.
  */
 export const registerLand = (game: Game): void => {
   game.rules.register(
     new MayEnterLand(
-      'city-states-civ1:unit/may-enter-land/unarmed',
+      'city-states-civ1:unit/may-enter-land/city-state',
       new Criterion((unit: Unit, tile: Tile, partner: Player): boolean =>
         isCityState(game, partner)
       ),
-      new Effect(
+      new Effect((): boolean => true)
+    ),
+    new Impassable(
+      'city-states-civ1:unit/impassable/costly-land',
+      new Criterion(
         (unit: Unit): boolean =>
-          !isArmed(unit) &&
-          !game.transports
-            .getByTransport(unit as any)
-            .some((manifest) => isArmed(manifest.unit()))
-      )
+          isMilitary(game, unit) && !isHuman(unit.player(), game.clients)
+      ),
+      new Criterion((unit: Unit, to: Tile, from: Tile = unit.tile()) => {
+        const partner = treatyPartner(
+          unit,
+          to,
+          game.interactions,
+          game.tileImprovements,
+          game.workedTiles
+        );
+
+        return (
+          partner !== null &&
+          isCityState(game, partner) &&
+          // Already inside its borders, they find their way out. A path finder asks with `from` as `to` for a step from a
+          //  tile the player doesn't know.
+          (from === to || holderOf(from) !== partner) &&
+          landCost(game, unit.player(), partner) > 0
+        );
+      }),
+      new Effect((): boolean => true)
     ),
     new OnLand(
       'city-states-civ1:player/on-land',
@@ -78,13 +109,16 @@ export const registerLand = (game: Game): void => {
           (tile) =>
             game.units
               .getByTile(tile)
-              .some((unit: Unit): boolean => unit.player() === player) &&
-            isLandOf(game, player, cityState, tile)
+              .some(
+                (unit: Unit): boolean =>
+                  unit.player() === player && isArmed(unit)
+              ) && isLandOf(game, player, cityState, tile)
         )
       )
     ),
     new Moved(
       'city-states-civ1:unit/moved/onto-land',
+      new Criterion((unit: Unit): boolean => isMilitary(game, unit)),
       new Effect((unit: Unit, action: Action): void => {
         const player = unit.player();
 

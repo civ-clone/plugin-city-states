@@ -46,9 +46,10 @@ const bonusWords = ({
  *  treaties (`RelationStatus`).
  */
 export const statusOf = ({
+  influence,
   peaceIn,
   standing,
-}: Pick<ReportedCityState, 'peaceIn' | 'standing'>): {
+}: Pick<ReportedCityState, 'influence' | 'peaceIn' | 'standing'>): {
   text: string;
   tone: Tone | null;
   rank: number;
@@ -60,12 +61,14 @@ export const statusOf = ({
       ? ['ally', 'positive', 4]
       : standing === 'friend'
       ? ['friend', 'positive', 3.5]
+      : influence < 0
+      ? ['angry', 'negative', 2.5]
       : ['none', null, 3];
 
   return { text: t(`CityStates.report.status-${name}`), tone, rank };
 };
 
-// What it is to have units on its land.
+// What it is to have military units on its land.
 const landWords = ({
   landCost,
   onLand,
