@@ -50,18 +50,22 @@ import strength from '@civ-clone/core-unit/strength';
 import { travelToPathEnd } from '@civ-clone/simple-ai-client/lib/Unit/moveUnit';
 import unitTurnContextFor from '@civ-clone/base-strategy-ai/Strategies/lib/unitTurnContextFor';
 
-// A city with one defender and no shields to spare couldn't keep another: it would be lost as soon as it was built.
-const couldKeepAnother = (dependencies: Dependencies, city: City): boolean =>
-  defendersIn(dependencies, city).length !== 1 || netShields(city) >= 1;
+// With no shields to spare, a city would lose another unit as soon as it was built, or one it has.
+const couldKeepAnother = (city: City): boolean => netShields(city) >= 1;
 
 /** Civilization's judgement, but for how well it guards its city. */
 export const cityStateKnowledge: Knowledge = {
   ...civ1Knowledge,
   defendersWanted: (dependencies, city) =>
     Math.max(
-      couldKeepAnother(dependencies, city) ? DEFENDERS : 1,
+      defendersIn(dependencies, city).length !== 1 || couldKeepAnother(city)
+        ? DEFENDERS
+        : 1,
       civ1Knowledge.defendersWanted(dependencies, city)
     ),
+  // One away is called in even so.
+  defendersKept: (dependencies, city) =>
+    Math.max(DEFENDERS, civ1Knowledge.defendersKept(dependencies, city)),
 };
 
 /** What a city state's city builds: it sends no one exploring, and one Settlers is enough to work its land. */
@@ -156,6 +160,7 @@ export class StayHome extends AIStrategy {
         chosen === undefined
           ? null
           : insteadOf(chosen, cityBuild.available(), {
+              canKeepUnit: couldKeepAnother(city),
               defenders: defendersIn(dependencies, city).length,
               isDefender: (item) =>
                 Object.prototype.isPrototypeOf.call(Unit, item) &&

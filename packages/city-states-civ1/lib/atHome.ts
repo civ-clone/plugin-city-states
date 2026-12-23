@@ -21,6 +21,8 @@ const isA = (Type: Function, item: object): boolean =>
   Object.prototype.isPrototypeOf.call(Type, item);
 
 export interface CityNeeds {
+  /** Whether the city has the shields to support another unit. */
+  canKeepUnit: boolean;
   /** How many units that could defend it are in the city. */
   defenders: number;
   /** Whether a kind of unit could defend a city. */
@@ -51,17 +53,19 @@ export const isPart = (item: object): boolean => isA(Part, item);
 
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard. It's the cheapest improvement it could have. With none left it's the
+ *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With none left it's the
  *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
  *  it shields.
  */
 export const insteadOf = (
   chosen: object,
   available: BuildItem[],
-  { defenders, isDefender, isWorker, short }: CityNeeds
+  { canKeepUnit, defenders, isDefender, isWorker, short }: CityNeeds
 ): BuildItem | null => {
   const isSpare =
-    isA(Unit, chosen) && !isWorker(chosen) && !short && defenders >= GUARD;
+    isA(Unit, chosen) &&
+    !short &&
+    (!canKeepUnit || (!isWorker(chosen) && defenders >= GUARD));
 
   if (!isPart(chosen) && !isSpare) {
     return null;

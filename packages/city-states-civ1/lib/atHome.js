@@ -30,13 +30,15 @@ const isPart = (item) => isA(Part_1.default, item);
 exports.isPart = isPart;
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard. It's the cheapest improvement it could have. With none left it's the
+ *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With none left it's the
  *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
  *  it shields.
  */
-const insteadOf = (chosen, available, { defenders, isDefender, isWorker, short }) => {
+const insteadOf = (chosen, available, { canKeepUnit, defenders, isDefender, isWorker, short }) => {
     var _a, _b, _c, _d;
-    const isSpare = isA(Unit_1.default, chosen) && !isWorker(chosen) && !short && defenders >= exports.GUARD;
+    const isSpare = isA(Unit_1.default, chosen) &&
+        !short &&
+        (!canKeepUnit || (!isWorker(chosen) && defenders >= exports.GUARD));
     if (!(0, exports.isPart)(chosen) && !isSpare) {
         return null;
     }

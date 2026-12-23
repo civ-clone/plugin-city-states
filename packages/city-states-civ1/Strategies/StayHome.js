@@ -63,12 +63,16 @@ const standDown_2 = __importDefault(require("@civ-clone/simple-ai-client/lib/Uni
 const strength_1 = __importDefault(require("@civ-clone/core-unit/strength"));
 const moveUnit_1 = require("@civ-clone/simple-ai-client/lib/Unit/moveUnit");
 const unitTurnContextFor_1 = __importDefault(require("@civ-clone/base-strategy-ai/Strategies/lib/unitTurnContextFor"));
-// A city with one defender and no shields to spare couldn't keep another: it would be lost as soon as it was built.
-const couldKeepAnother = (dependencies, city) => (0, defence_1.defendersIn)(dependencies, city).length !== 1 || (0, buildTime_1.netShields)(city) >= 1;
+// With no shields to spare, a city would lose another unit as soon as it was built, or one it has.
+const couldKeepAnother = (city) => (0, buildTime_1.netShields)(city) >= 1;
 /** Civilization's judgement, but for how well it guards its city. */
 exports.cityStateKnowledge = {
     ...knowledge_1.default,
-    defendersWanted: (dependencies, city) => Math.max(couldKeepAnother(dependencies, city) ? atHome_1.DEFENDERS : 1, knowledge_1.default.defendersWanted(dependencies, city)),
+    defendersWanted: (dependencies, city) => Math.max((0, defence_1.defendersIn)(dependencies, city).length !== 1 || couldKeepAnother(city)
+        ? atHome_1.DEFENDERS
+        : 1, knowledge_1.default.defendersWanted(dependencies, city)),
+    // One away is called in even so.
+    defendersKept: (dependencies, city) => Math.max(atHome_1.DEFENDERS, knowledge_1.default.defendersKept(dependencies, city)),
 };
 /** What a city state's city builds: it sends no one exploring, and one Settlers is enough to work its land. */
 exports.cityStatePolicy = {
@@ -129,6 +133,7 @@ class StayHome extends AIStrategy_1.default {
         const chosen = (_a = cityBuild.building()) === null || _a === void 0 ? void 0 : _a.item(), instead = chosen === undefined
             ? null
             : (0, atHome_1.insteadOf)(chosen, cityBuild.available(), {
+                canKeepUnit: couldKeepAnother(city),
                 defenders: (0, defence_1.defendersIn)(dependencies, city).length,
                 isDefender: (item) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
                     (0, defence_1.isDefenderType)(dependencies, item),

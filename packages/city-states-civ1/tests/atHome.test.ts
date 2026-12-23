@@ -34,9 +34,10 @@ const offered = (...items: [object, number][]): BuildItem[] =>
   choice = (
     chosen: object,
     available = everything,
-    { defenders = GUARD, short = false } = {}
+    { canKeepUnit = true, defenders = GUARD, short = false } = {}
   ): object | null =>
     insteadOf(chosen, available, {
+      canKeepUnit,
       defenders,
       isDefender: (item) => item === Guard,
       isWorker: (item) => item === Worker,
@@ -64,6 +65,17 @@ describe('What a city state’s city builds', (): void => {
     [Worker, Market, Colossus].forEach((item) =>
       expect(choice(item)).to.equal(null)
     );
+  });
+
+  it('should be no unit, nor a worker, that it couldn’t support, unless it’s short of one', (): void => {
+    [Guard, Worker].forEach((item) => {
+      expect(
+        choice(item, everything, { canKeepUnit: false, defenders: 1 })
+      ).to.equal(Temple);
+      expect(
+        choice(item, everything, { canKeepUnit: false, short: true })
+      ).to.equal(null);
+    });
   });
 
   it('should never be a part of a spaceship', (): void => {
