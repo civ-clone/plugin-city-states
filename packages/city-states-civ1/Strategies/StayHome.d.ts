@@ -18,11 +18,13 @@ export declare const cityStatePolicy: ProductionPolicy;
 export declare class StayHome extends AIStrategy {
   private _game;
   private _terrainWork;
+  private _filling;
   private _away;
   constructor(game: Game);
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction): Promise<boolean>;
   private build;
+  private reconsider;
   private callHome;
   private forgetAbroad;
   private unitTurn;

@@ -17,10 +17,17 @@ export interface CityNeeds {
   /** Whether the city is short of a unit, to defend it or to keep order. */
   short: boolean;
 }
+/** The improvements among `available`, without Wonders and a Palace. */
+export declare const improvementsIn: (available: BuildItem[]) => BuildItem[];
+/** Whether `item` is a Wonder. */
+export declare const isWonder: (item: object) => boolean;
+/** Whether `item` is a part of a spaceship. */
+export declare const isPart: (item: object) => boolean;
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard while there's an improvement it could have. Not a Wonder, which the rule
- *  set chooses when the city could use one and finish it.
+ *  spaceship, and no more units than its guard. It's the cheapest improvement it could have. With none left it's the
+ *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
+ *  it shields.
  */
 export declare const insteadOf: (
   chosen: object,

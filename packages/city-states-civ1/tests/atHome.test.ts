@@ -46,7 +46,13 @@ const offered = (...items: [object, number][]): BuildItem[] =>
 describe('What a city state’s city builds', (): void => {
   it('should be its cheapest improvement rather than a unit more than its guard', (): void => {
     expect(choice(Guard)).to.equal(Temple);
-    expect(choice(Guard, offered([Guard, 10], [Colossus, 2]))).to.equal(null);
+  });
+
+  it('should be a Wonder rather than such a unit when there’s no improvement left', (): void => {
+    expect(
+      choice(Guard, offered([Guard, 10], [Palace, 3], [Colossus, 200]))
+    ).to.equal(Colossus);
+    expect(choice(Guard, offered([Guard, 10], [Palace, 3]))).to.equal(null);
   });
 
   it('should be the unit while the city has too few, or is short of one', (): void => {

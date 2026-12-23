@@ -34,40 +34,48 @@ export interface CityNeeds {
 const cheapest = (items: BuildItem[]): BuildItem | undefined =>
   [...items].sort((a, b) => a.cost().value() - b.cost().value())[0];
 
+/** The improvements among `available`, without Wonders and a Palace. */
+export const improvementsIn = (available: BuildItem[]): BuildItem[] =>
+  available.filter(
+    (buildItem) =>
+      ![Unit, Wonder, Part, Palace].some(
+        (Type) => buildItem.item() === Type || isA(Type, buildItem.item())
+      ) && !isCapitalization(buildItem.item())
+  );
+
+/** Whether `item` is a Wonder. */
+export const isWonder = (item: object): boolean => isA(Wonder, item);
+
+/** Whether `item` is a part of a spaceship. */
+export const isPart = (item: object): boolean => isA(Part, item);
+
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard while there's an improvement it could have. Not a Wonder, which the rule
- *  set chooses when the city could use one and finish it.
+ *  spaceship, and no more units than its guard. It's the cheapest improvement it could have. With none left it's the
+ *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
+ *  it shields.
  */
 export const insteadOf = (
   chosen: object,
   available: BuildItem[],
   { defenders, isDefender, isWorker, short }: CityNeeds
 ): BuildItem | null => {
-  const isPart = isA(Part, chosen),
-    isSpare =
-      isA(Unit, chosen) && !isWorker(chosen) && !short && defenders >= GUARD;
+  const isSpare =
+    isA(Unit, chosen) && !isWorker(chosen) && !short && defenders >= GUARD;
 
-  if (!isPart && !isSpare) {
+  if (!isPart(chosen) && !isSpare) {
     return null;
   }
 
-  const buildings = available.filter(
-    (buildItem) =>
-      ![Unit, Wonder, Part, Palace].some(
-        (Type) => buildItem.item() === Type || isA(Type, buildItem.item())
-      )
-  );
+  const ofKind = (isKind: (item: object) => boolean): BuildItem | undefined =>
+    cheapest(available.filter((buildItem) => isKind(buildItem.item())));
 
   return (
-    cheapest(
-      buildings.filter((buildItem) => !isCapitalization(buildItem.item()))
-    ) ??
-    cheapest(buildings) ??
+    cheapest(improvementsIn(available)) ??
+    ofKind(isCapitalization) ??
+    ofKind(isWonder) ??
     // Something, rather than the part.
-    (isPart
-      ? cheapest(available.filter((buildItem) => isDefender(buildItem.item())))
-      : undefined) ??
+    (isPart(chosen) ? ofKind(isDefender) : undefined) ??
     null
   );
 };

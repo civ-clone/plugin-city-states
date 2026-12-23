@@ -1,12 +1,22 @@
-import { DEFENDERS, STRANDED_TURNS, SURE, insteadOf } from '../lib/atHome';
+import {
+  DEFENDERS,
+  STRANDED_TURNS,
+  SURE,
+  improvementsIn,
+  insteadOf,
+  isPart,
+  isWonder,
+} from '../lib/atHome';
 import {
   defendersIn,
   isDefender,
   isDefenderType,
+  wantsDefender,
   wantsUnit,
 } from '@civ-clone/simple-ai-client/lib/City/defence';
 import AIStrategy from '@civ-clone/base-strategy-ai/Strategies/lib/AIStrategy';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import City from '@civ-clone/core-city/City';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import Game from '@civ-clone/core-game/Game';
@@ -25,23 +35,33 @@ import buildItemInCity, {
 import civ1Knowledge from '@civ-clone/simple-ai-client/lib/Civ1/knowledge';
 import civ1StandDownPolicy from '@civ-clone/simple-ai-client/lib/Civ1/standDown';
 import { civ1TerrainPolicy } from '@civ-clone/simple-ai-client/lib/Civ1/terrain';
-import { dependenciesFor } from '@civ-clone/base-strategy-ai/lib/Dependencies';
+import Dependencies, {
+  dependenciesFor,
+} from '@civ-clone/base-strategy-ai/lib/Dependencies';
 import garrison from '@civ-clone/simple-ai-client/lib/Unit/garrison';
 import { hasTrait } from '@civ-clone/core-unit/traits';
 import idleWorker from '@civ-clone/simple-ai-client/lib/Unit/idleWorker';
 import { isCityState } from '@civ-clone/base-city-state/cityStateOf';
 import isUnitAction from '@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction';
 import { lookupActions } from '@civ-clone/base-strategy-ai/lib/actionLookup';
+import { netShields } from '@civ-clone/simple-ai-client/lib/City/buildTime';
 import standDown from '@civ-clone/simple-ai-client/lib/Unit/standDown';
 import strength from '@civ-clone/core-unit/strength';
 import { travelToPathEnd } from '@civ-clone/simple-ai-client/lib/Unit/moveUnit';
 import unitTurnContextFor from '@civ-clone/base-strategy-ai/Strategies/lib/unitTurnContextFor';
 
+// A city with one defender and no shields to spare couldn't keep another: it would be lost as soon as it was built.
+const couldKeepAnother = (dependencies: Dependencies, city: City): boolean =>
+  defendersIn(dependencies, city).length !== 1 || netShields(city) >= 1;
+
 /** Civilization's judgement, but for how well it guards its city. */
 export const cityStateKnowledge: Knowledge = {
   ...civ1Knowledge,
   defendersWanted: (dependencies, city) =>
-    Math.max(DEFENDERS, civ1Knowledge.defendersWanted(dependencies, city)),
+    Math.max(
+      couldKeepAnother(dependencies, city) ? DEFENDERS : 1,
+      civ1Knowledge.defendersWanted(dependencies, city)
+    ),
 };
 
 /** What a city state's city builds: it sends no one exploring, and one Settlers is enough to work its land. */
@@ -67,6 +87,8 @@ export const cityStatePolicy: ProductionPolicy = {
 export class StayHome extends AIStrategy {
   private _game: Game;
   private _terrainWork: TerrainWork;
+  // The Wonder each city is building only for want of an improvement: only since the game was loaded.
+  private _filling: WeakMap<City, object> = new WeakMap();
   // Where each unit away from home was first found, and when: only since the game was loaded.
   private _away: WeakMap<Unit, { tile: Tile; turn: number }> = new WeakMap();
 
@@ -98,6 +120,7 @@ export class StayHome extends AIStrategy {
     if (action instanceof BeforeTurn) {
       this.forgetAbroad(action.player());
       this.callHome(action.player());
+      this.reconsider(action.player());
 
       return true;
     }
@@ -144,9 +167,49 @@ export class StayHome extends AIStrategy {
               short: wantsUnit(dependencies, knowledge, city),
             });
 
-    if (instead !== null) {
-      cityBuild.build(instead.item());
+    if (instead === null) {
+      return;
     }
+
+    cityBuild.build(instead.item());
+
+    if (isWonder(instead.item())) {
+      this._filling.set(city, instead.item());
+    }
+  }
+
+  // A city is only asked what to build once it has built something, and other add-ons' strategies may choose first: one
+  //  that's short of the defenders it keeps builds them now, whatever it was building. One building a part of a
+  //  spaceship, or a Wonder only for want of an improvement once it could have one, chooses again too.
+  private reconsider(player: Player): void {
+    const dependencies = this.dependencies();
+
+    this._game.cityBuilds
+      .entries()
+      .filter((cityBuild) => cityBuild.city().player() === player)
+      .forEach((cityBuild) => {
+        const city = cityBuild.city(),
+          item = cityBuild.building()?.item();
+
+        if (city.destroyed() || item === undefined) {
+          return;
+        }
+
+        const isUnguarded =
+            defendersIn(dependencies, city).length < DEFENDERS &&
+            wantsDefender(dependencies, this.knowledge(), city) &&
+            !(
+              Object.prototype.isPrototypeOf.call(Unit, item) &&
+              isDefenderType(dependencies, item)
+            ),
+          isFilling =
+            this._filling.get(city) === item &&
+            improvementsIn(cityBuild.available()).length > 0;
+
+        if (isUnguarded || isFilling || isPart(item)) {
+          this.build(player, cityBuild);
+        }
+      });
   }
 
   // Its soldiers and workers away from its city, from before it kept to it or driven out, are woken to come home, whatever they were left
