@@ -16,13 +16,16 @@
       "@civ-clone/city-states",
       "@civ-clone/civ1-civilization",
       "@civ-clone/civ1-earth-generator"
+    ],
+    "importsOnly": [
+      "@civ-clone/base-civilizations"
     ]
   },
   "peerDependencies": {
     "@civ-clone/base-civilizations": "^0.1.0",
     "@civ-clone/city-states": "^0.1.0",
     "@civ-clone/civ1-civilization": "*",
-    "@civ-clone/civ1-earth-generator": "*",
+    "@civ-clone/civ1-earth-generator": "^0.1.6",
     "@civ-clone/core-civilization": "^0.1.9",
     "@civ-clone/core-rule": "^0.1.13"
   }

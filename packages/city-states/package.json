@@ -17,6 +17,9 @@
     },
     "conflicts": [
       "@civ-clone/civ2-civilization"
+    ],
+    "importsOnly": [
+      "@civ-clone/base-civilizations"
     ]
   },
   "peerDependencies": {
