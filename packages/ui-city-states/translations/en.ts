@@ -87,9 +87,9 @@ i18next.addResources('en', 'default', {
   'CityStates.report.influence': 'Our influence',
   'CityStates.report.amount': '{{influence, number}}',
   'CityStates.report.land-costs':
-    'Each turn we end with military units on its land costs us {{cost, number}} influence. Our other units can come and go.',
+    'Each turn we end with military units on its land, however many, costs us {{cost, number}} influence. Our other units can come and go.',
   'CityStates.report.land-now':
-    'We have military units on its land. Each turn we end with them there costs us {{cost, number}} influence.',
+    'We have military units on its land. Each turn we end with any there costs us {{cost, number}} influence.',
   'CityStates.report.land-free': 'All our units can come and go on its land.',
   'CityStates.report.ally': 'Ally',
   'CityStates.report.no-ally': 'None',
@@ -132,7 +132,7 @@ i18next.addResources('en', 'notification', {
   'CityStates.standing.body_not-ally': `Our influence has fallen, and we are no longer the ally of ${nation}.`,
   'CityStates.standing.body_not-friend': `Our influence has fallen, and we are no longer friends with ${nation}.`,
   'CityStates.on-land.title': `On the land of ${nation}`,
-  'CityStates.on-land.body': `We have military units on the land of ${nation}. Each turn we end with them there costs us {{cost, number}} influence, unless we become friends.`,
+  'CityStates.on-land.body': `We have military units on the land of ${nation}. Each turn we end with any there costs us {{cost, number}} influence, unless we become friends.`,
   'CityStates.gift.title_taken': `Gift sent to ${nation}`,
   'CityStates.gift.title_refused': `Gift to ${nation} not sent`,
   'CityStates.gift.body_taken': `Our gift has been sent to ${nation}. We now have {{influence, number}} influence there.`,
