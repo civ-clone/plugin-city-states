@@ -45,6 +45,7 @@ import SendGifts from '@civ-clone/city-states/Strategies/SendGifts';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
+import WarCall from '@civ-clone/civ1-diplomacy/Records/WarCall';
 import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
 import { expect } from 'chai';
@@ -221,6 +222,13 @@ describe('Talks with a city state', (): void => {
     // Those they open themselves, for Deals, and any other's.
     expect(begin(OpenedTalks, one, held)).to.be.false;
     expect(begin(Negotiation, other, one)).to.be.false;
+    expect(told).to.have.lengthOf(1);
+
+    // Nor its own call to join its war, which the player never asked for.
+    game.interactions.register(
+      new WarCall(held, one, other, 0, null, game.rules, game.turn)
+    );
+    expect(begin(Negotiation, held, one)).to.be.true;
     expect(told).to.have.lengthOf(1);
   });
 

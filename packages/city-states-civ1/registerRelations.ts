@@ -31,6 +31,7 @@ import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import PeaceMade from '@civ-clone/base-city-state-influence/Rules/PeaceMade';
 import Player from '@civ-clone/core-player/Player';
 import TakeCityState from './Strategies/TakeCityState';
+import { pendingCalls, warCallIn } from '@civ-clone/civ1-diplomacy/lib/warCall';
 import Term from '@civ-clone/core-deal/Term';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import Terminate from '@civ-clone/core-diplomacy/Negotiation/Terminate';
@@ -130,7 +131,13 @@ export const registerRelations = (game: Game): void => {
 
         negotiation.proceed(new Terminate(one, negotiation, game.rules));
 
-        if (sides !== null) {
+        // Not a city state's own call to join its war (`callToWar`), which no one asked for.
+        if (
+          sides !== null &&
+          pendingCalls(dependencies, sides.cityState, sides.player).length ===
+            0 &&
+          warCallIn(dependencies, negotiation) === null
+        ) {
           game.engine.emit(
             'city-state:no-talks',
             sides.player,

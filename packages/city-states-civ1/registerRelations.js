@@ -21,6 +21,7 @@ const OpenedTalks_1 = __importDefault(require("@civ-clone/base-diplomacy/OpenedT
 const Peace_1 = __importDefault(require("@civ-clone/base-diplomacy-declaration-peace/Peace"));
 const PeaceMade_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/PeaceMade"));
 const TakeCityState_1 = __importDefault(require("./Strategies/TakeCityState"));
+const warCall_1 = require("@civ-clone/civ1-diplomacy/lib/warCall");
 const TermValid_1 = __importDefault(require("@civ-clone/core-deal/Rules/TermValid"));
 const Terminate_1 = __importDefault(require("@civ-clone/core-diplomacy/Negotiation/Terminate"));
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
@@ -78,7 +79,11 @@ const registerRelations = (game) => {
         between(negotiation.players()[0], negotiation.players()[1])), new Effect_1.default((_, negotiation) => {
         const [one, other] = negotiation.players(), sides = sidesOf(one, other);
         negotiation.proceed(new Terminate_1.default(one, negotiation, game.rules));
-        if (sides !== null) {
+        // Not a city state's own call to join its war (`callToWar`), which no one asked for.
+        if (sides !== null &&
+            (0, warCall_1.pendingCalls)(dependencies, sides.cityState, sides.player).length ===
+                0 &&
+            (0, warCall_1.warCallIn)(dependencies, negotiation) === null) {
             game.engine.emit('city-state:no-talks', sides.player, sides.cityState);
         }
     })), new TurnStart_1.default('city-states-civ1:player/turn-start/keep-peace', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((player) => (0, standing_1.standingCityStates)(game)

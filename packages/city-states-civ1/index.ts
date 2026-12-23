@@ -17,6 +17,7 @@ import registerEarthStartTiles from './registerEarthStartTiles';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import registerNationalThemes from './registerNationalThemes';
 import registerRelations from './registerRelations';
+import registerStayHome from './registerStayHome';
 
 /** The registries `register` fills, named after `Game`'s slots (`earthStartTiles` is civ1-game's). */
 export interface Registries {
@@ -43,9 +44,10 @@ export const register = (
   registerCivilizationAllowed(civilizations, game.rules, game.earthStartTiles);
 };
 
-// The plugin loader imports this for its side effects, after the add-on. War and peace need the whole game.
+// The plugin loader imports this for its side effects, after the add-on. The rest need the whole game.
 register();
 registerRelations(defaultGame);
+registerStayHome(defaultGame);
 
-export { registerRelations };
+export { registerRelations, registerStayHome };
 export default register;

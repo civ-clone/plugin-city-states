@@ -94,6 +94,7 @@ export class SendGifts extends Strategy {
       friendAt = influenceNumber(game, 'friend', player, cityState),
       allyAt = influenceNumber(game, 'ally', player, cityState),
       ally = allyOf(game, cityState),
+      limit = influenceNumber(game, 'most', player, cityState),
       // To be its ally, they need more than the one it has.
       needed =
         ally === null || ally === player
@@ -101,20 +102,22 @@ export class SendGifts extends Strategy {
           : Math.max(allyAt, influenceOf(game, ally, cityState) + 1),
       // The best standing it could have first, each until it's safely above what that needs.
       targets = [
-        ...(needed <= influenceNumber(game, 'most', player, cityState)
-          ? [needed]
-          : []),
+        ...(needed <= limit ? [needed] : []),
         ...(ally === player ? [] : [friendAt]),
-      ].filter((target) => influence < target + AI_GIFT_MARGIN),
+      ]
+        .map((target) => ({
+          target,
+          safe: Math.min(target + AI_GIFT_MARGIN, limit),
+        }))
+        .filter(({ safe }) => influence < safe),
       // What's left of a gift by the time another is worth as much.
       faded =
         influenceNumber(game, 'drift', player, cityState) *
         influenceNumber(game, 'gift-window', player, cityState),
       [gift] = targets.flatMap(
-        (target) =>
-          affordable.find(
-            ({ worth }) => influence + worth >= target + AI_GIFT_MARGIN
-          ) ?? (influence + most.worth * 2 - faded >= target ? most : [])
+        ({ target, safe }) =>
+          affordable.find(({ worth }) => influence + worth >= safe) ??
+          (influence + most.worth * 2 - faded >= target ? most : [])
       );
 
     return gift === undefined ? null : { cityState, gift, worth };

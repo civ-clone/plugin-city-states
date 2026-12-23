@@ -51,23 +51,26 @@ class SendGifts extends Strategy_1.default {
             (0, standing_1.giftsLately)(game, player, cityState) > 0) {
             return null;
         }
-        const influence = (0, standing_1.influenceOf)(game, player, cityState), friendAt = (0, standing_1.influenceNumber)(game, 'friend', player, cityState), allyAt = (0, standing_1.influenceNumber)(game, 'ally', player, cityState), ally = (0, standing_1.allyOf)(game, cityState), 
+        const influence = (0, standing_1.influenceOf)(game, player, cityState), friendAt = (0, standing_1.influenceNumber)(game, 'friend', player, cityState), allyAt = (0, standing_1.influenceNumber)(game, 'ally', player, cityState), ally = (0, standing_1.allyOf)(game, cityState), limit = (0, standing_1.influenceNumber)(game, 'most', player, cityState), 
         // To be its ally, they need more than the one it has.
         needed = ally === null || ally === player
             ? allyAt
             : Math.max(allyAt, (0, standing_1.influenceOf)(game, ally, cityState) + 1), 
         // The best standing it could have first, each until it's safely above what that needs.
         targets = [
-            ...(needed <= (0, standing_1.influenceNumber)(game, 'most', player, cityState)
-                ? [needed]
-                : []),
+            ...(needed <= limit ? [needed] : []),
             ...(ally === player ? [] : [friendAt]),
-        ].filter((target) => influence < target + numbers_1.AI_GIFT_MARGIN), 
+        ]
+            .map((target) => ({
+            target,
+            safe: Math.min(target + numbers_1.AI_GIFT_MARGIN, limit),
+        }))
+            .filter(({ safe }) => influence < safe), 
         // What's left of a gift by the time another is worth as much.
         faded = (0, standing_1.influenceNumber)(game, 'drift', player, cityState) *
-            (0, standing_1.influenceNumber)(game, 'gift-window', player, cityState), [gift] = targets.flatMap((target) => {
+            (0, standing_1.influenceNumber)(game, 'gift-window', player, cityState), [gift] = targets.flatMap(({ target, safe }) => {
             var _a;
-            return (_a = affordable.find(({ worth }) => influence + worth >= target + numbers_1.AI_GIFT_MARGIN)) !== null && _a !== void 0 ? _a : (influence + most.worth * 2 - faded >= target ? most : []);
+            return (_a = affordable.find(({ worth }) => influence + worth >= safe)) !== null && _a !== void 0 ? _a : (influence + most.worth * 2 - faded >= target ? most : []);
         });
         return gift === undefined ? null : { cityState, gift, worth };
     }
