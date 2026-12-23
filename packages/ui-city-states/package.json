@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/ui-city-states",
-  "version": "0.1.0",
-  "description": "What civ-clone's renderer shows of the City states add-on: the city states' and their leaders' names, and the tradition each one's buildings are built in on the 3D map.",
+  "version": "0.2.0",
+  "description": "What civ-clone's renderer shows of the City states add-on: the City states report and its gifts, notices, the names, and the tradition each one's buildings are built in on the 3D map.",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
   "license": "MIT",
@@ -15,14 +15,22 @@
       "@civ-clone/city-states"
     ],
     "ui": {
+      "page": "./page.ts",
       "worker": "./worker.ts",
       "translations": "./translations"
     }
   },
   "peerDependencies": {
+    "@civ-clone/base-city-state-influence": "^0.1.0",
     "@civ-clone/base-civilizations": "^0.1.0",
-    "@civ-clone/city-states": "^0.1.0",
+    "@civ-clone/city-states": "^0.2.0",
     "@civ-clone/core-civilization": "*",
+    "@civ-clone/core-data-object": "^0.1.0",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/ui-client": "*",
+    "@civ-clone/ui-platform": "*",
+    "@civ-clone/ui-protocol": "*",
     "@civ-clone/ui-worker-client": "*",
     "i18next": "*"
   }

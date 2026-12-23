@@ -2,6 +2,8 @@ import { EarthStartTileRegistry } from '@civ-clone/civ1-earth-generator/EarthSta
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { AttributeRegistry } from '@civ-clone/core-civilization/AttributeRegistry';
 import Civilization from '@civ-clone/core-civilization/Civilization';
+import registerRelations from './registerRelations';
+import registerStayHome from './registerStayHome';
 /** The registries `register` fills, named after `Game`'s slots (`earthStartTiles` is civ1-game's). */
 export interface Registries {
   attributes: AttributeRegistry;
@@ -17,4 +19,5 @@ export declare const register: (
   game?: Registries,
   civilizations?: (typeof Civilization)[]
 ) => void;
+export { registerRelations, registerStayHome };
 export default register;
