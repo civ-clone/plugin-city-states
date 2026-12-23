@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/city-states",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "City states for any civ-clone game, ticked in New Game's Rules section: players that hold a single city, eight nations that only ever play as one, or any civilization.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",

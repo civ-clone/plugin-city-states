@@ -64,7 +64,10 @@ i18next.addResources('en', 'civilization', {
   'CityStateType.LuxuriesCityState.name': 'Luxuries',
 });
 
+const nation = '$t({{civilization}}.nation, { "ns": "civilization" })';
+
 i18next.addResources('en', 'default', {
+  'CityStates.notice.view': `View relationship with ${nation}`,
   'CityStates.report.title': 'City states',
   'CityStates.report.none': 'We haven’t met any city states.',
   'CityStates.report.choose': 'Choose one to send it gifts, or make peace.',
@@ -108,8 +111,6 @@ i18next.addResources('en', 'default', {
   'CityStates.report.give':
     'Give {{gold, number}} gold for {{influence, number}} influence',
 });
-
-const nation = '$t({{civilization}}.nation, { "ns": "civilization" })';
 
 i18next.addResources('en', 'notification', {
   'CityStates.met.title': `We have met ${nation}, a city state`,

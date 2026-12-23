@@ -15,6 +15,7 @@ import type { GameScope } from '@civ-clone/ui-platform/lib/registry';
 import PluginRequest from '@civ-clone/ui-protocol/Requests/PluginRequest';
 import type { ReportedCityState } from '@civ-clone/base-city-state-influence/report';
 import type Transport from '@civ-clone/ui-client/Transport';
+import noticeLinks from '@civ-clone/ui-client/lib/noticeLinks';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import relationStatuses from '@civ-clone/ui-client/lib/relationStatuses';
 import plainText from '@civ-clone/ui-platform/lib/plainText';
@@ -28,7 +29,13 @@ type Told = {
 };
 
 const told = (player: unknown): ReportedCityState[] =>
-  (player as Told).cityStates ?? [];
+    (player as Told).cityStates ?? [],
+  // The one that plays as `civilization`, where the player has met it and it's still there.
+  toldOf = (
+    player: unknown,
+    civilization: unknown
+  ): ReportedCityState | undefined =>
+    told(player).find((cityState) => cityState.civilization === civilization);
 
 /**
  * `cityState`'s window: how the player stands with it, and what they can do about it. An order from the page is only heard
@@ -110,9 +117,7 @@ export default (scope: GameScope): void => {
     relationStatuses,
     'cityStates',
     (civilization, { player, transport }) => {
-      const cityState = told(player).find(
-        (cityState) => cityState.civilization === civilization
-      );
+      const cityState = toldOf(player, civilization);
 
       return cityState === undefined
         ? null
@@ -125,6 +130,25 @@ export default (scope: GameScope): void => {
               open: (from: Opened): void =>
                 void openCityState(cityState, player, transport, from),
             },
+          };
+    }
+  );
+  // From a notice about one, its window.
+  scope.register(
+    noticeLinks,
+    'cityStates',
+    ({ key, data }, { player, transport }) => {
+      const cityState = key.startsWith('CityStates.')
+        ? toldOf(player, data?.civilization)
+        : undefined;
+
+      return cityState === undefined
+        ? null
+        : {
+            label: plainText('CityStates.notice.view', {
+              civilization: cityState.civilization,
+            }),
+            does: (): void => void openCityState(cityState, player, transport),
           };
     }
   );
