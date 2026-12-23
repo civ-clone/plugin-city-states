@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/ui-city-states",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "What civ-clone's renderer shows of the City states add-on: the City states report and its gifts, notices, the names, and the tradition each one's buildings are built in on the 3D map.",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",
   "author": "dom111 <dom111@users.noreply.github.com>",

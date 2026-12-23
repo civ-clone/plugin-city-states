@@ -21,8 +21,12 @@ const isA = (Type: Function, item: object): boolean =>
   Object.prototype.isPrototypeOf.call(Type, item);
 
 export interface CityNeeds {
-  /** Whether the city has the shields to support another unit. */
-  canKeepUnit: boolean;
+  /** Whether the city has grown since it built a worker it couldn't support, if it has. */
+  canFound: boolean;
+  /** How many shields the city makes beyond what it spends on the units it supports. */
+  shields: number;
+  /** Whether the city is short of a unit to defend it. */
+  undefended: boolean;
   /** How many units that could defend it are in the city. */
   defenders: number;
   /** Whether a kind of unit could defend a city. */
@@ -53,19 +57,28 @@ export const isPart = (item: object): boolean => isA(Part, item);
 
 /**
  * What a city state's city builds in place of `chosen`, the rule set's choice, or `null` to build that: never a part of a
- *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With none left it's the
- *  city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more units would only cost
- *  it shields.
+ *  spaceship, and no more units than its guard, nor one it couldn't support. It's the cheapest improvement it could have. With
+ *  none left it's the city's Capitalization, or a Wonder to put its shields in until there's an improvement again: more
+ *  units would only cost it shields.
  */
 export const insteadOf = (
   chosen: object,
   available: BuildItem[],
-  { canKeepUnit, defenders, isDefender, isWorker, short }: CityNeeds
+  {
+    canFound,
+    defenders,
+    isDefender,
+    isWorker,
+    shields,
+    short,
+    undefended,
+  }: CityNeeds
 ): BuildItem | null => {
   const isSpare =
     isA(Unit, chosen) &&
-    !short &&
-    (!canKeepUnit || (!isWorker(chosen) && defenders >= GUARD));
+    !undefended &&
+    (shields < 1 ||
+      (isWorker(chosen) ? !canFound : !short && defenders >= GUARD));
 
   if (!isPart(chosen) && !isSpare) {
     return null;
@@ -78,8 +91,8 @@ export const insteadOf = (
     cheapest(improvementsIn(available)) ??
     ofKind(isCapitalization) ??
     ofKind(isWonder) ??
-    // Something, rather than the part.
-    (isPart(chosen) ? ofKind(isDefender) : undefined) ??
+    // Something, rather than the part, or a worker that would cost the city a citizen and be lost.
+    (isPart(chosen) || isWorker(chosen) ? ofKind(isDefender) : undefined) ??
     null
   );
 };

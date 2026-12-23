@@ -5,6 +5,8 @@ import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import StayHome from '../Strategies/StayHome';
+import { STRANDED_TURNS } from '../lib/atHome';
+import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { dependenciesFor } from '@civ-clone/base-strategy-ai/lib/Dependencies';
@@ -12,6 +14,9 @@ import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
 import registerStayHome, { STAY_HOME_PRIORITY } from '../registerStayHome';
+
+// The action is looked up by its class's name.
+class Disband {}
 
 // The games it plays are web-renderer's cityStateInfluence suite's: here, which choices it takes.
 const start = () => {
@@ -23,16 +28,19 @@ const start = () => {
 
       return player;
     }),
-    found = (player: Player): void => {
-      game.cities.register(
-        Object.assign(Object.create(City.prototype), {
-          destroyed: () => false,
-          id: () => player.id(),
-          keys: () => [],
-          player: () => player,
-          tile: () => null,
-        })
-      );
+    found = (player: Player, tiles: Tile[] = []): City => {
+      const city = Object.assign(Object.create(City.prototype), {
+        destroyed: () => false,
+        id: () => player.id(),
+        keys: () => [],
+        player: () => player,
+        tile: () => tiles[0] ?? null,
+        tiles: () => tiles,
+      }) as City;
+
+      game.cities.register(city);
+
+      return city;
     };
 
   registerCityStates(game);
@@ -89,5 +97,86 @@ describe('StayHome', (): void => {
 
     expect(undefendedCities).to.eql([tile]);
     Object.values(abroad).forEach((tiles) => expect(tiles).to.eql([]));
+  });
+
+  it('should found no more once a city loses a worker it can’t support, until it’s larger than when it built it', (): void => {
+    const { cityState, found, game, other, stayHome } = start(),
+      [city, theirs] = [cityState, other].map((player) => found(player)),
+      settlers = Object.assign(Object.create(Unit.prototype), {
+        hasTrait: (TraitType: unknown) => TraitType === Terraforms,
+      }) as Unit;
+    let size = 2;
+
+    game.cityGrowth.getByCity = () =>
+      ({ size: () => size } as ReturnType<Game['cityGrowth']['getByCity']>);
+
+    [city, theirs].forEach((each) =>
+      game.engine.emit('city:building-complete', { city: () => each }, settlers)
+    );
+    expect(stayHome.canFound(city)).to.be.true;
+
+    // It took a citizen, and the city grew again before the worker was lost.
+    [city, theirs].forEach((each) =>
+      game.engine.emit('unit:unsupported', each, settlers)
+    );
+    expect(stayHome.canFound(city)).to.be.false;
+    expect(stayHome.canFound(theirs)).to.be.true;
+    size = 3;
+    expect(stayHome.canFound(city)).to.be.true;
+  });
+
+  it('should disband a soldier that comes to no new tile, even one its city works, but not one in the city', async (): Promise<void> => {
+    const { cityState, found, game, stayHome } = start(),
+      [home, near, far, further] = [0, 1, 2, 3].map(
+        () => Object.create(Tile.prototype) as Tile
+      ),
+      disbanded: string[] = [];
+    let now = 1;
+
+    found(cityState, [home, near]);
+    game.turn.value = () => now;
+
+    // Where each stands on a turn: one guards the city, one is blocked, one walks to and fro, and one is on its way.
+    Object.entries({
+      guard: () => home,
+      blocked: () => near,
+      pacing: () => (now % 2 ? far : further),
+      walking: (() => {
+        const seen = new Map<number, Tile>();
+
+        return () => {
+          if (!seen.has(now)) {
+            seen.set(now, Object.create(Tile.prototype) as Tile);
+          }
+
+          return seen.get(now)!;
+        };
+      })(),
+    }).forEach(([name, tile]) => {
+      const unit = Object.assign(Object.create(Unit.prototype), {
+        action: () => disbanded.push(name),
+        actions: () => [new Disband()],
+        active: () => true,
+        destroyed: () => disbanded.includes(name),
+        hasTrait: (TraitType: unknown) => TraitType !== Terraforms,
+        defence: () => ({ value: () => 1 }),
+        id: () => name,
+        player: () => cityState,
+        tile,
+      }) as Unit;
+
+      game.units.register(unit);
+    });
+
+    const turns = async (count: number): Promise<void> => {
+      for (let turn = 0; turn < count; turn++, now++) {
+        await stayHome.attempt(new BeforeTurn(cityState, cityState));
+      }
+    };
+
+    await turns(STRANDED_TURNS);
+    expect(disbanded).to.eql([]);
+    await turns(2);
+    expect(disbanded.sort()).to.eql(['blocked', 'pacing']);
   });
 });
