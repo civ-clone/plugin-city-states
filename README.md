@@ -7,7 +7,7 @@ Rules section, a game can have players that hold a single city and never become 
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                  |
 | `city-states-civ1` | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map. |
-| `ui-city-states`   | The renderer's part: the City states report, its gifts and its notices, the names, and the tradition each one's buildings are built in on the 3D map.                                                                                                                                         |
+| `ui-city-states`   | The renderer's part: the City states report, a window for each with its gifts, its status in the Intelligence report, its notices, the names, and the tradition each one's buildings are built in on the 3D map.                                                                              |
 
 ## The city states
 
@@ -40,6 +40,10 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   friend knows.
 - Going to war with one leaves a player at −60 with it, and costs 10 with every other they have met. It makes peace once
   they've gone 10 turns without attacking it, when they ask.
+- Units that can't attack can walk onto its land without breaking the treaty. Each turn a
+  player ends with units of any kind there costs 2 influence, down to −10, but not its friends, and not before they've been told. Its
+  land is what's inside its borders, where the game has them (the Culture add-on), or else the land around its city that
+  no one else's city is using.
 - Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
 
 Another package adds a type by registering it with `cityStateTypes`: base-city-state-influence's README says how.

@@ -2,7 +2,7 @@ import type {
   ReportedBonus,
   ReportedCityState,
 } from '@civ-clone/base-city-state-influence/report';
-import type { ShownLine } from '@civ-clone/ui-client/lib/shownLines';
+import type { ShownLine, Tone } from '@civ-clone/ui-client/lib/shownLines';
 import {
   cityStateTypeName,
   civilizationPlural,
@@ -10,12 +10,12 @@ import {
 import plainText from '@civ-clone/ui-platform/lib/plainText';
 import { t } from 'i18next';
 
-/** What the player asks of a city state from the report. */
+/** What the player asks of a city state from its window. */
 export type Order =
   | { name: 'GiveGift'; cityState: string; gold: number; worth: number }
   | { name: 'MakePeace'; cityState: string };
 
-/** A city state's nation, as it opens a line: `Monaco`, `The Aztec Empire`. */
+/** A city state's nation, as a title or in a table: `Monaco`, `The Aztec Empire`. */
 export const nationOf = (civilization: string): string => {
   const nation = t(`${civilization}.nation`, {
     defaultValue: civilization,
@@ -41,15 +41,101 @@ const bonusWords = ({
       ? t('CityStates.report.ally-unmet')
       : civilizationPlural(ally.civilization);
 
-const linesFor = (
+/**
+ * How the player stands with a city state, in a word or two: whether that's good or bad news, and where it comes among the
+ *  treaties (`RelationStatus`).
+ */
+export const statusOf = ({
+  peaceIn,
+  standing,
+}: Pick<ReportedCityState, 'peaceIn' | 'standing'>): {
+  text: string;
+  tone: Tone | null;
+  rank: number;
+} => {
+  const [name, tone, rank]: [string, Tone | null, number] =
+    peaceIn !== null
+      ? ['war', 'negative', 0]
+      : standing === 'ally'
+      ? ['ally', 'positive', 4]
+      : standing === 'friend'
+      ? ['friend', 'positive', 3.5]
+      : ['none', null, 3];
+
+  return { text: t(`CityStates.report.status-${name}`), tone, rank };
+};
+
+// What it is to have units on its land.
+const landWords = ({
+  landCost,
+  onLand,
+  peaceIn,
+  standing,
+}: ReportedCityState): string | null =>
+  peaceIn !== null
+    ? null
+    : landCost > 0
+    ? plainText(`CityStates.report.land-${onLand ? 'now' : 'costs'}`, {
+        cost: landCost,
+      })
+    : standing !== 'none'
+    ? t('CityStates.report.land-free')
+    : null;
+
+/**
+ * A city state's window: how the player stands with it, what it gives, and the gifts they can send it (`gold` is what they
+ *  have). `order` is null where nothing can be asked of it just now.
+ */
+export const cityStateLines = (
   cityState: ReportedCityState,
   gold: number,
   order: ((order: Order) => void) | null
 ): ShownLine[] => {
-  const { id, bonuses, gifts, influence, peaceIn, standing, type } = cityState;
+  const {
+      allyAt,
+      bonuses,
+      friendAt,
+      gifts,
+      id,
+      influence,
+      most,
+      peaceIn,
+      type,
+    } = cityState,
+    { text: status, tone } = statusOf(cityState),
+    land = landWords(cityState);
 
   return [
-    { kind: 'heading', text: nationOf(cityState.civilization) },
+    ...(order === null
+      ? [
+          {
+            kind: 'text',
+            text: t('CityStates.report.not-now'),
+          } as ShownLine,
+        ]
+      : []),
+    {
+      kind: 'fact',
+      label: t('CityStates.report.status'),
+      value: status,
+      tone,
+    },
+    {
+      kind: 'meter',
+      label: t('CityStates.report.influence'),
+      value: plainText('CityStates.report.amount', { influence }),
+      amount: influence,
+      most,
+      marks: [friendAt, allyAt],
+      tone,
+    },
+    {
+      kind: 'text',
+      text: plainText('CityStates.report.how', {
+        friend: friendAt,
+        ally: allyAt,
+      }),
+    },
     ...(type === null
       ? []
       : [
@@ -59,13 +145,6 @@ const linesFor = (
             value: cityStateTypeName(type),
           } as ShownLine,
         ]),
-    {
-      kind: 'fact',
-      label: t('CityStates.report.influence'),
-      value: plainText(`CityStates.report.standing-${standing}`, {
-        influence,
-      }),
-    },
     {
       kind: 'fact',
       label: t('CityStates.report.ally'),
@@ -81,6 +160,7 @@ const linesFor = (
         })
       )
     ),
+    ...(land === null ? [] : [{ kind: 'text', text: land } as ShownLine]),
     ...(peaceIn === null
       ? []
       : [
@@ -120,35 +200,36 @@ const linesFor = (
   ];
 };
 
-/**
- * The City states report: each one the player has met, with its type, how they stand with it, what it gives, and the gifts
- *  they can send it (`gold` is what they have). `order` is null where nothing can be asked of one just now.
- */
-export const cityStateLines = (
+/** The City states report: each one the player has met, a row that opens its window (`open`). */
+export const cityStateTable = (
   cityStates: ReportedCityState[],
-  gold: number,
-  order: ((order: Order) => void) | null
-): ShownLine[] => {
-  const [first] = cityStates;
-
-  return first === undefined
+  open: (cityState: ReportedCityState) => void
+): ShownLine[] =>
+  cityStates.length === 0
     ? [{ kind: 'text', text: t('CityStates.report.none') }]
     : [
+        { kind: 'text', text: t('CityStates.report.choose') },
         {
-          kind: 'text',
-          text: plainText('CityStates.report.how', {
-            friend: first.friendAt,
-            ally: first.allyAt,
+          kind: 'table',
+          label: t('CityStates.report.title'),
+          columns: ['name', 'type', 'status', 'influence', 'ally'].map(
+            (column) => t(`CityStates.report.${column}`)
+          ),
+          rows: cityStates.map((cityState) => {
+            const { text, tone } = statusOf(cityState);
+
+            return {
+              cells: [
+                nationOf(cityState.civilization),
+                cityState.type === null
+                  ? null
+                  : cityStateTypeName(cityState.type),
+                [{ text, tone }],
+                cityState.influence,
+                allyWords(cityState),
+              ],
+              open: () => open(cityState),
+            };
           }),
         },
-        ...(order === null
-          ? [
-              {
-                kind: 'text',
-                text: t('CityStates.report.not-now'),
-              } as ShownLine,
-            ]
-          : []),
-        ...cityStates.flatMap((cityState) => linesFor(cityState, gold, order)),
       ];
-};
