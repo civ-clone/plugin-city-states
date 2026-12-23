@@ -99,18 +99,35 @@ class StayHome extends AIStrategy_1.default {
         super(dependencies, exports.cityStateKnowledge);
         // The Wonder each city is building only for want of an improvement: only since the game was loaded.
         this._filling = new WeakMap();
-        // The size of each city that lost a worker it couldn't support, before the worker took a citizen: it would only lose
-        //  another, and perhaps a soldier with it, until it has grown. Only since the game was loaded.
+        // The size of the city each worker was built in, before the worker took a citizen. Only since the game was loaded.
+        this._builtAt = new WeakMap();
+        // That size, for each city that lost a worker it couldn't support: it would only lose another, and perhaps a soldier
+        //  with it, until it has grown. Only since the game was loaded.
         this._overreached = new WeakMap();
         // The tiles each unit away from home has been on, and when it last came to a new one: only since the game was loaded.
         this._away = new WeakMap();
         this._game = game;
         this._terrainWork = new TerrainWork_1.default(dependencies, exports.cityStateKnowledge, terrain_1.civ1TerrainPolicy, moveUnit_1.travelToPathEnd);
-        game.engine.on('unit:unsupported', (city, unit) => {
-            if ((0, cityStateOf_1.isCityState)(game, city.player()) && unit.hasTrait(Terraforms_1.default)) {
-                this._overreached.set(city, this.sizeOf(city) + 1);
+        game.engine.on('city:building-complete', (cityBuild, built) => {
+            const city = cityBuild.city();
+            if (built instanceof Unit_1.default &&
+                (0, cityStateOf_1.isCityState)(game, city.player()) &&
+                built.hasTrait(Terraforms_1.default)) {
+                this._builtAt.set(built, this.sizeOf(city));
             }
         });
+        // The city may have grown again since it built the worker. One from before the game was loaded took a citizen.
+        game.engine.on('unit:unsupported', (city, unit) => {
+            var _a;
+            if ((0, cityStateOf_1.isCityState)(game, city.player()) && unit.hasTrait(Terraforms_1.default)) {
+                this._overreached.set(city, (_a = this._builtAt.get(unit)) !== null && _a !== void 0 ? _a : this.sizeOf(city) + 1);
+            }
+        });
+    }
+    /** Whether a city has grown since it built a worker it couldn't support, if it has. */
+    canFound(city) {
+        var _a;
+        return this.sizeOf(city) > ((_a = this._overreached.get(city)) !== null && _a !== void 0 ? _a : 0);
     }
     handles(action) {
         return ((action instanceof BeforeTurn_1.default ||
@@ -143,13 +160,13 @@ class StayHome extends AIStrategy_1.default {
     }
     // The rule set's choice, but for what's no use to it (`insteadOf`).
     build(player, cityBuild) {
-        var _a, _b;
+        var _a;
         const dependencies = this.dependencies(), knowledge = this.knowledge(), city = cityBuild.city();
         (0, buildItemInCity_1.default)(dependencies, player, this.memoryFor(player).targets, city, exports.cityStatePolicy, knowledge);
         const chosen = (_a = cityBuild.building()) === null || _a === void 0 ? void 0 : _a.item(), instead = chosen === undefined
             ? null
             : (0, atHome_1.insteadOf)(chosen, cityBuild.available(), {
-                canFound: this.sizeOf(city) > ((_b = this._overreached.get(city)) !== null && _b !== void 0 ? _b : 0),
+                canFound: this.canFound(city),
                 defenders: (0, defence_1.defendersIn)(dependencies, city).length,
                 isDefender: (item) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
                     (0, defence_1.isDefenderType)(dependencies, item),

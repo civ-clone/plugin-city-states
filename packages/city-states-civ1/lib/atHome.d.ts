@@ -8,7 +8,7 @@ export declare const STRANDED_TURNS = 10;
 /** How many times stronger than an enemy its unit is before it attacks it. */
 export declare const SURE = 1.5;
 export interface CityNeeds {
-  /** Whether the city has grown since it lost a worker it couldn't support, if it has. */
+  /** Whether the city has grown since it built a worker it couldn't support, if it has. */
   canFound: boolean;
   /** How many shields the city makes beyond what it spends on the units it supports. */
   shields: number;

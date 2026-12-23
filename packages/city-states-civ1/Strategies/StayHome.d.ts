@@ -1,4 +1,5 @@
 import AIStrategy from '@civ-clone/base-strategy-ai/Strategies/lib/AIStrategy';
+import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
 import Knowledge from '@civ-clone/base-strategy-ai/lib/Knowledge';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -19,9 +20,12 @@ export declare class StayHome extends AIStrategy {
   private _game;
   private _terrainWork;
   private _filling;
+  private _builtAt;
   private _overreached;
   private _away;
   constructor(game: Game);
+  /** Whether a city has grown since it built a worker it couldn't support, if it has. */
+  canFound(city: City): boolean;
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction): Promise<boolean>;
   private sizeOf;

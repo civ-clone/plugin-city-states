@@ -97,6 +97,10 @@ describe('What a city state’s city builds', (): void => {
 
   it('should be no worker until it has grown past the size it lost one at', (): void => {
     expect(choice(Worker, everything, { canFound: false })).to.equal(Temple);
+    // With nothing else to build, a soldier costs it no citizen.
+    expect(
+      choice(Worker, offered([Worker, 5], [Guard, 10]), { canFound: false })
+    ).to.equal(Guard);
     expect(choice(Worker)).to.equal(null);
   });
 

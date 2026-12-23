@@ -21,7 +21,7 @@ const isA = (Type: Function, item: object): boolean =>
   Object.prototype.isPrototypeOf.call(Type, item);
 
 export interface CityNeeds {
-  /** Whether the city has grown since it lost a worker it couldn't support, if it has. */
+  /** Whether the city has grown since it built a worker it couldn't support, if it has. */
   canFound: boolean;
   /** How many shields the city makes beyond what it spends on the units it supports. */
   shields: number;
@@ -91,8 +91,8 @@ export const insteadOf = (
     cheapest(improvementsIn(available)) ??
     ofKind(isCapitalization) ??
     ofKind(isWonder) ??
-    // Something, rather than the part.
-    (isPart(chosen) ? ofKind(isDefender) : undefined) ??
+    // Something, rather than the part, or a worker that would cost the city a citizen and be lost.
+    (isPart(chosen) || isWorker(chosen) ? ofKind(isDefender) : undefined) ??
     null
   );
 };

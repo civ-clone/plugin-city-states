@@ -93,8 +93,10 @@ export class StayHome extends AIStrategy {
   private _terrainWork: TerrainWork;
   // The Wonder each city is building only for want of an improvement: only since the game was loaded.
   private _filling: WeakMap<City, object> = new WeakMap();
-  // The size of each city that lost a worker it couldn't support, before the worker took a citizen: it would only lose
-  //  another, and perhaps a soldier with it, until it has grown. Only since the game was loaded.
+  // The size of the city each worker was built in, before the worker took a citizen. Only since the game was loaded.
+  private _builtAt: WeakMap<Unit, number> = new WeakMap();
+  // That size, for each city that lost a worker it couldn't support: it would only lose another, and perhaps a soldier
+  //  with it, until it has grown. Only since the game was loaded.
   private _overreached: WeakMap<City, number> = new WeakMap();
   // The tiles each unit away from home has been on, and when it last came to a new one: only since the game was loaded.
   private _away: WeakMap<Unit, { tiles: Set<Tile>; turn: number }> =
@@ -113,11 +115,34 @@ export class StayHome extends AIStrategy {
       travelToPathEnd
     );
 
+    game.engine.on(
+      'city:building-complete',
+      (cityBuild: CityBuild, built: unknown): void => {
+        const city = cityBuild.city();
+
+        if (
+          built instanceof Unit &&
+          isCityState(game, city.player()) &&
+          built.hasTrait(Terraforms)
+        ) {
+          this._builtAt.set(built, this.sizeOf(city));
+        }
+      }
+    );
+    // The city may have grown again since it built the worker. One from before the game was loaded took a citizen.
     game.engine.on('unit:unsupported', (city: City, unit: Unit): void => {
       if (isCityState(game, city.player()) && unit.hasTrait(Terraforms)) {
-        this._overreached.set(city, this.sizeOf(city) + 1);
+        this._overreached.set(
+          city,
+          this._builtAt.get(unit) ?? this.sizeOf(city) + 1
+        );
       }
     });
+  }
+
+  /** Whether a city has grown since it built a worker it couldn't support, if it has. */
+  canFound(city: City): boolean {
+    return this.sizeOf(city) > (this._overreached.get(city) ?? 0);
   }
 
   handles(action: PlayerAction): boolean {
@@ -183,7 +208,7 @@ export class StayHome extends AIStrategy {
         chosen === undefined
           ? null
           : insteadOf(chosen, cityBuild.available(), {
-              canFound: this.sizeOf(city) > (this._overreached.get(city) ?? 0),
+              canFound: this.canFound(city),
               defenders: defendersIn(dependencies, city).length,
               isDefender: (item) =>
                 Object.prototype.isPrototypeOf.call(Unit, item) &&
