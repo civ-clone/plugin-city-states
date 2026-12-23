@@ -1,3 +1,5 @@
 import registerCityStates from './registerCityStates';
-export { registerCityStates };
+import registerInfluence from './registerInfluence';
+import registerStrategies from './registerStrategies';
+export { registerCityStates, registerInfluence, registerStrategies };
 export default registerCityStates;

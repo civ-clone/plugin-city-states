@@ -1,0 +1,304 @@
+import {
+  addInfluence,
+  atPeaceWith,
+  atWarWith,
+  giftsFor,
+  giveGift,
+  goldTreasury,
+  influenceOf,
+  makePeace,
+  standingWith,
+  turnsToPeace,
+} from '@civ-clone/base-city-state-influence/standing';
+import {
+  chooseType,
+  dealTypes,
+  typeOf,
+} from '@civ-clone/base-city-state-influence/types';
+import {
+  declareWar,
+  activeDeclarations,
+} from '@civ-clone/civ1-diplomacy/lib/declareWar';
+import {
+  register as registerDiplomacy,
+  dependenciesOf,
+} from '@civ-clone/civ1-diplomacy/registerRules';
+import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import City from '@civ-clone/core-city/City';
+import Client from '@civ-clone/core-client/Client';
+import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import EndTreatyTerm from '@civ-clone/base-deal-term-end-treaty/EndTreatyTerm';
+import Game from '@civ-clone/core-game/Game';
+import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
+import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
+import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
+import Player from '@civ-clone/core-player/Player';
+import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
+import { ScienceCityState } from '@civ-clone/city-states/CityStateTypes';
+import SendGifts from '@civ-clone/city-states/Strategies/SendGifts';
+import TermValid from '@civ-clone/core-deal/Rules/TermValid';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
+import { cityStates } from '@civ-clone/base-civilizations/roster';
+import { expect } from 'chai';
+import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
+import { ownTypes } from '@civ-clone/city-states/registerInfluence';
+import registerInfluence from '@civ-clone/city-states/registerInfluence';
+import registerRelations from '../registerRelations';
+import registerStrategies from '@civ-clone/city-states/registerStrategies';
+import registerCityStates from '@civ-clone/city-states/registerCityStates';
+
+const start = () => {
+  const game = new Game(),
+    player = (): Player => {
+      const one = new Player(game.rules),
+        [CivilizationType] = cityStates[game.players.length];
+
+      one.setCivilization(
+        new CivilizationType(game.attributes, game.cityNames)
+      );
+
+      game.players.register(one);
+      game.playerTreasuries.register(
+        new PlayerTreasury(one, Gold, game.cityBuilds, game.rules)
+      );
+
+      return one;
+    },
+    meet = (...players: Player[]): void =>
+      game.interactions.register(
+        new Contact(...players, game.rules, game.turn)
+      );
+
+  registerDiplomacy(game);
+  registerCityStates(game);
+  registerInfluence(game);
+  registerStrategies(game);
+  registerRelations(game);
+
+  const [one, other, held, second] = [player(), player(), player(), player()];
+
+  [held, second].forEach((cityState) => {
+    makeCityState(game, cityState);
+    // As much of a city as standing asks for.
+    game.cities.register(
+      Object.assign(Object.create(City.prototype), {
+        destroyed: () => false,
+        id: () => cityState.id(),
+        keys: () => [],
+        player: () => cityState,
+        tile: () => null,
+      })
+    );
+  });
+
+  return { game, held, meet, one, other, second };
+};
+
+describe('War and peace with a city state', (): void => {
+  it('should begin at peace, two city states included', (): void => {
+    const { game, held, meet, one, other, second } = start(),
+      dependencies = dependenciesOf(game);
+
+    meet(one, held);
+    meet(held, second);
+    meet(one, other);
+
+    expect(atPeace(dependencies, one, held)).to.be.true;
+    expect(atPeace(dependencies, held, second)).to.be.true;
+    expect(atPeace(dependencies, one, other)).to.be.false;
+    expect(giftsFor(game, one, held)).to.eql([
+      { gold: 50, worth: 10 },
+      { gold: 100, worth: 22 },
+      { gold: 200, worth: 48 },
+    ]);
+  });
+
+  it('should make peace with those met before it did, as a turn starts', (): void => {
+    const { game, held, meet, one } = start(),
+      dependencies = dependenciesOf(game),
+      peace = () => activeDeclarations(dependencies, Peace, one, held);
+
+    meet(one, held);
+    game.interactions.unregister(...peace());
+    expect(atPeaceWith(game, one, held)).to.be.false;
+    game.rules.process(TurnStart, one);
+    expect(peace()).to.have.lengthOf(1);
+    game.rules.process(TurnStart, one);
+    expect(peace()).to.have.lengthOf(1);
+  });
+
+  it('should last until the player breaks it, and be made again once they stop', (): void => {
+    const { game, held, meet, one, second } = start(),
+      dependencies = dependenciesOf(game);
+
+    [held, second].forEach((cityState) => {
+      meet(one, cityState);
+      addInfluence(game, one, cityState, 40);
+    });
+    declareWar(dependencies, one, held);
+
+    expect(atWarWith(game, one, held)).to.be.true;
+    expect(influenceOf(game, one, held)).to.equal(-60);
+    expect(influenceOf(game, one, second)).to.equal(30);
+    expect(giftsFor(game, one, held)).to.eql([]);
+
+    // Turns passing make no peace by themselves.
+    for (let turn = 0; turn < 10; turn++) {
+      expect(makePeace(game, one, held)).to.be.false;
+      game.turn.increment();
+      game.rules.process(TurnStart, one);
+    }
+
+    expect(atPeace(dependencies, one, held)).to.be.false;
+    expect(turnsToPeace(game, one, held)).to.equal(0);
+    expect(makePeace(game, one, held)).to.be.true;
+    expect(atPeaceWith(game, one, held)).to.be.true;
+
+    // A second war is as wrong as the first.
+    declareWar(dependencies, one, held);
+    expect(atWarWith(game, one, held)).to.be.true;
+    expect(influenceOf(game, one, second)).to.equal(10);
+  });
+
+  it('should never be broken by the city state', (): void => {
+    const { game, held, meet, one, second } = start(),
+      dependencies = dependenciesOf(game);
+
+    meet(one, held);
+    meet(held, second);
+    addInfluence(game, one, held, 40);
+    declareWar(dependencies, held, one);
+    declareWar(dependencies, held, second);
+
+    expect(atPeaceWith(game, one, held)).to.be.true;
+    expect(atPeace(dependencies, held, second)).to.be.true;
+    expect(standingWith(game, one, held)).to.equal('friend');
+  });
+
+  it('should hold no talks it opens, nor any at war', (): void => {
+    const { game, held, meet, one, other } = start(),
+      answers = (RuleType: any, ...players: Player[]): boolean[] =>
+        game.rules.process(RuleType, ...players) as boolean[];
+
+    meet(one, held);
+
+    expect(answers(MayNegotiate, one, held)).to.include(false);
+    expect(answers(MayNegotiate, held, one)).to.include(false);
+    expect(answers(MayNegotiate, one, other)).not.to.include(false);
+    expect(answers(MayOpenTalks, one, held)).to.eql([]);
+    declareWar(dependenciesOf(game), one, held);
+    expect(answers(MayOpenTalks, one, held)).to.eql([false]);
+  });
+});
+
+describe('Talks about a city state', (): void => {
+  it('should not end a computer player’s peace with one it’s a friend of', (): void => {
+    const { game, held, meet, one, other } = start(),
+      ending = (): boolean[] =>
+        game.rules.process(
+          TermValid,
+          new EndTreatyTerm(one, other, held, Peace)
+        ) as boolean[];
+
+    meet(one, held);
+    meet(one, other);
+
+    expect(ending()).not.to.include(false);
+    addInfluence(game, one, held, 40);
+    expect(ending()).to.include(false);
+
+    // A person's peace is theirs to end.
+    game.clients.register(new Client(one));
+    expect(ending()).not.to.include(false);
+  });
+});
+
+describe('City states’ types', (): void => {
+  it('should be the four, dealt evenly', (): void => {
+    const { game, held, second } = start();
+
+    dealTypes(game);
+    expect(ownTypes).to.include(typeOf(game, held));
+    expect(typeOf(game, held)).not.to.equal(typeOf(game, second));
+  });
+});
+
+describe('Computer players', (): void => {
+  const withLuck = (game: Game, luck: number): { drawn: number } => {
+      const draws = { drawn: 0 };
+
+      (game as unknown as { rng: () => number }).rng = () => {
+        draws.drawn++;
+
+        return luck;
+      };
+
+      return draws;
+    },
+    send = (game: Game, player: Player): boolean =>
+      new SendGifts(game).attempt(new BeforeTurn(player, player));
+
+  it('should send the smallest gift that makes them a friend, then none for a while', (): void => {
+    const { game, held, meet, one } = start(),
+      draws = withLuck(game, 0),
+      treasury = goldTreasury(game, one)!;
+
+    chooseType(game, held, ScienceCityState);
+    meet(one, held);
+
+    treasury.set(99);
+    expect(send(game, one)).to.be.false;
+    expect(draws.drawn).to.equal(0);
+
+    // 60 is within two of the largest gifts, so it means to be the ally.
+    treasury.set(260);
+    expect(send(game, one)).to.be.true;
+    expect(influenceOf(game, one, held)).to.equal(48);
+    treasury.set(260);
+    expect(send(game, one)).to.be.false;
+
+    for (let turn = 0; turn < 10; turn++) {
+      game.turn.increment();
+    }
+
+    // The smallest that will do.
+    expect(send(game, one)).to.be.true;
+    expect(treasury.value()).to.equal(160);
+    expect(standingWith(game, one, held)).to.equal('ally');
+  });
+
+  it('should settle for being a friend where the ally is out of reach', (): void => {
+    const { game, held, meet, one, other } = start();
+
+    withLuck(game, 0);
+    chooseType(game, held, ScienceCityState);
+    meet(one, held);
+    addInfluence(game, other, held, 100);
+    goldTreasury(game, one)!.set(1000);
+
+    expect(send(game, one)).to.be.true;
+    expect(influenceOf(game, one, held)).to.equal(48);
+    expect(goldTreasury(game, one)!.value()).to.equal(800);
+
+    for (let turn = 0; turn < 10; turn++) {
+      game.turn.increment();
+    }
+
+    expect(send(game, one)).to.be.false;
+  });
+
+  it('should send none to a city state they’re at war with', (): void => {
+    const { game, held, meet, one } = start();
+
+    withLuck(game, 0);
+    chooseType(game, held, ScienceCityState);
+    meet(one, held);
+    declareWar(dependenciesOf(game), one, held);
+    goldTreasury(game, one)!.set(1000);
+
+    expect(send(game, one)).to.be.false;
+    expect(giveGift(game, one, held, 50)).to.be.false;
+  });
+});

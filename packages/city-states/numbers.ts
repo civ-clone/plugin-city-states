@@ -1,0 +1,35 @@
+import { InfluenceNumberName } from '@civ-clone/base-city-state-influence/Rules/InfluenceNumber';
+
+/** The numbers influence works by. Being a friend and an ally, and what war costs, are as Civilization V has them. */
+export const influenceNumbers: Record<InfluenceNumberName, number> = {
+  friend: 30,
+  ally: 60,
+  most: 100,
+  drift: 1,
+  'gift-window': 10,
+  wronged: -60,
+  'wronged-others': 10,
+  'peace-after': 10,
+};
+
+/** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
+export const gifts: [gold: number, influence: number][] = [
+  [50, 10],
+  [100, 22],
+  [200, 48],
+];
+
+/** What a gift that soon follows another is worth, as a part of what the last was. */
+export const REPEATED_GIFT = 0.5;
+
+/** How many times what a city state gives grows, evenly through the advances: each adds what it started at again. */
+export const GROWTH_STEPS = 4;
+
+/** The gold a computer player keeps when it sends a gift. */
+export const AI_GIFT_RESERVE = 20;
+
+/** How likely a computer player is to send a gift it could, each turn. */
+export const AI_GIFT_CHANCE = 0.25;
+
+/** How far above what a standing needs a computer player means its influence to be: it fades by the turn. */
+export const AI_GIFT_MARGIN = 10;

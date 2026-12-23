@@ -3,11 +3,11 @@
 City states for civ-clone, as a plugin a game can be played with (civ-clone/web-renderer#2299). With it ticked in New Game's
 Rules section, a game can have players that hold a single city and never become an empire.
 
-| Package            | What it is                                                                                                                                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city, and the eight nations that only ever play as one, with their leaders and their attitudes. |
-| `city-states-civ1` | With Civilization's rules (`civ1-civilization`): a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801), and its real place on every Earth map.       |
-| `ui-city-states`   | The renderer's part: the names, and the tradition each one's buildings are built in on the 3D map.                                                                                             |
+| Package            | What it is                                                                                                                                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                  |
+| `city-states-civ1` | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map. |
+| `ui-city-states`   | The renderer's part: the City states report, its gifts and its notices, the names, and the tradition each one's buildings are built in on the 3D map.                                                                                                                                         |
 
 ## The city states
 
@@ -21,6 +21,23 @@ Any other civilization in the game can be a city state too (`makeCityState`): th
 needs the other.
 
 On an Earth map each of the eight starts at its real place, and can't play beside a civilization that starts too close.
+
+## Friends and allies
+
+The rules are [base-city-state-influence](https://github.com/civ-clone/base-city-state-influence)'s; the numbers
+(`city-states/numbers.ts`) and the types (`city-states/CityStateTypes.ts`) are the add-on's.
+
+- A city state is at peace with everyone it meets, and never goes to war itself.
+- Gifts of gold bring influence, which fades by 1 a turn. With 30 a player is its friend. The one with the most, and at
+  least 60, is its ally.
+- Each has a type, picked in New Game or dealt at random, which says what it gives: Science, Gold and Production to its
+  friends' capitals, and Luxuries to their largest cities. An ally is given more, and all of it grows with the advances its
+  friend knows.
+- Going to war with one leaves a player at −60 with it, and costs 10 with every other they have met. It makes peace once
+  they've gone 10 turns without attacking it, when they ask.
+- Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
+
+Another package adds a type by registering it with `cityStateTypes`: base-city-state-influence's README says how.
 
 ## Building and testing
 

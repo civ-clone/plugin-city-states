@@ -1,16 +1,41 @@
+import {
+  GiveGift,
+  MakePeace,
+} from '@civ-clone/base-city-state-influence/PlayerActions/CityStateActions';
+import {
+  Standing,
+  atWarWith,
+  giveGift,
+  haveMet,
+  influenceOf,
+  makePeace,
+  standingWith,
+} from '@civ-clone/base-city-state-influence/standing';
+import {
+  cityStateById,
+  cityStateReport,
+} from '@civ-clone/base-city-state-influence/report';
+import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import Attribute from '@civ-clone/core-civilization/Attribute';
 import type { BuildingStyle } from '@civ-clone/ui-worker-client/workerRules';
 import type Civilization from '@civ-clone/core-civilization/Civilization';
 import Giblite from '@civ-clone/base-civilizations/Giblite/Giblite';
 import Hormuzi from '@civ-clone/base-civilizations/Hormuzi/Hormuzi';
 import Monegasque from '@civ-clone/base-civilizations/Monegasque/Monegasque';
+import Notification from '@civ-clone/ui-protocol/Notification';
+import Player from '@civ-clone/core-player/Player';
 import Ragusan from '@civ-clone/base-civilizations/Ragusan/Ragusan';
 import Sidonian from '@civ-clone/base-civilizations/Sidonian/Sidonian';
 import Singaporean from '@civ-clone/base-civilizations/Singaporean/Singaporean';
 import Vatican from '@civ-clone/base-civilizations/Vatican/Vatican';
 import Venetian from '@civ-clone/base-civilizations/Venetian/Venetian';
 import added from '@civ-clone/city-states/added';
+import { contribute } from '@civ-clone/ui-worker-client/contributions';
+import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { influences } from '@civ-clone/base-city-state-influence/Influence';
 import { instance as attributeRegistryInstance } from '@civ-clone/core-civilization/AttributeRegistry';
+import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
+import { typeOf } from '@civ-clone/base-city-state-influence/types';
 
 /** The tradition each city state's buildings are built in, for the 3D map (`BuildingStyle`), by where it is. */
 export const buildingStyles: readonly [typeof Civilization, BuildingStyle][] = [
@@ -33,3 +58,165 @@ buildingStyles
       new Attribute(CivilizationType, 'buildingStyle', style)
     )
   );
+
+const civilizationOf = (player: Player): string =>
+  typeNameOf(player.civilization().sourceClass());
+
+// What a notice says of a player's standing with a city state now, and why, as the end of its translation's key.
+const standingContext = (
+  player: Player,
+  cityState: Player,
+  now: Standing,
+  was: Standing,
+  ally: Player | null
+): string =>
+  now === 'ally'
+    ? 'ally'
+    : now === 'friend' && was === 'none'
+    ? 'friend'
+    : defaultGame.extension(influences).between(player, cityState) === null
+    ? 'fallen'
+    : atWarWith(defaultGame, player, cityState)
+    ? 'war'
+    : was === 'ally' && ally !== null
+    ? haveMet(defaultGame, player, ally)
+      ? 'outdone'
+      : 'outdone-unmet'
+    : was === 'ally'
+    ? 'not-ally'
+    : 'not-friend';
+
+contribute('@civ-clone/ui-city-states', {
+  // What each city state they've met is to them, for the report: to them alone.
+  playerKeys: ['cityStates'],
+  actionHandlers: [
+    [
+      GiveGift,
+      async (ctx, action): Promise<boolean> => {
+        const player = ctx.player(),
+          cityState = cityStateById(defaultGame, player, action.cityState);
+
+        if (cityState === null) {
+          return false;
+        }
+
+        const was = standingWith(defaultGame, player, cityState),
+          isTaken = giveGift(
+            defaultGame,
+            player,
+            cityState,
+            Number(action.gold),
+            Number(action.worth)
+          );
+
+        // Where it changes how they stand, they're told of that instead.
+        if (!isTaken || standingWith(defaultGame, player, cityState) === was) {
+          defaultGame.engine.emit(
+            'city-states:gift',
+            player,
+            cityState,
+            isTaken
+          );
+        }
+
+        return false;
+      },
+    ],
+    [
+      MakePeace,
+      async (ctx, action): Promise<boolean> => {
+        const player = ctx.player(),
+          cityState = cityStateById(defaultGame, player, action.cityState);
+
+        if (cityState !== null && makePeace(defaultGame, player, cityState)) {
+          defaultGame.engine.emit('city-states:peace', player, cityState);
+        }
+
+        return false;
+      },
+    ],
+  ],
+  notifications: [
+    [
+      'city-state:met',
+      (ctx, player: Player, cityState: Player) => {
+        const Type = typeOf(defaultGame, cityState);
+
+        return player !== ctx.player() || ctx.watching || Type === null
+          ? null
+          : new Notification(
+              'CityStates.met',
+              {
+                civilization: civilizationOf(cityState),
+                type: typeNameOf(Type),
+              },
+              true
+            );
+      },
+    ],
+    [
+      'city-state:standing-changed',
+      (
+        ctx,
+        player: Player,
+        cityState: Player,
+        now: Standing,
+        was: Standing,
+        ally: Player | null
+      ) => {
+        if (player !== ctx.player() || ctx.watching) {
+          return null;
+        }
+
+        const context = standingContext(player, cityState, now, was, ally);
+
+        return new Notification(
+          'CityStates.standing',
+          {
+            civilization: civilizationOf(cityState),
+            context,
+            // Only one they've met is named.
+            ...(context === 'outdone' ? { ally: civilizationOf(ally!) } : {}),
+          },
+          true
+        );
+      },
+    ],
+    [
+      'city-states:gift',
+      (ctx, player: Player, cityState: Player, isTaken: boolean) =>
+        player !== ctx.player() || ctx.watching
+          ? null
+          : new Notification(
+              'CityStates.gift',
+              {
+                civilization: civilizationOf(cityState),
+                context: isTaken ? 'taken' : 'refused',
+                influence: influenceOf(defaultGame, player, cityState),
+              },
+              true
+            ),
+    ],
+    [
+      'city-states:peace',
+      (ctx, player: Player, cityState: Player) =>
+        player !== ctx.player() || ctx.watching
+          ? null
+          : new Notification(
+              'CityStates.peace',
+              { civilization: civilizationOf(cityState) },
+              true
+            ),
+    ],
+  ],
+  requests: {
+    // Whether an order of theirs would be heard now. A watcher isn't answered at all.
+    'city-states:heard': (_, { isOnTurn }) => isOnTurn(),
+  },
+});
+
+defaultGame.additionalData.register(
+  new AdditionalData(Player, 'cityStates', (player: Player) =>
+    cityStateReport(defaultGame, player)
+  )
+);
