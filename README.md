@@ -28,6 +28,7 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
 (`city-states/numbers.ts`) and the types (`city-states/CityStateTypes.ts`) are the add-on's.
 
 - A city state is at peace with everyone it meets, and never goes to war itself.
+- It holds no talks with a leader or a Diplomat. A person can still open them to trade, where the Deals add-on is on.
 - Gifts of gold bring influence, which fades by 1 a turn. With 30 a player is its friend. The one with the most, and at
   least 60, is its ally.
 - Each has a type, picked in New Game or dealt at random, which says what it gives: Science, Gold and Production to its

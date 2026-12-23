@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerRelations = void 0;
+exports.registerRelations = exports.WAR_GOES_ON = void 0;
 const standing_1 = require("@civ-clone/base-city-state-influence/standing");
 const AtPeace_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/AtPeace"));
 const Contact_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/Contact"));
@@ -12,13 +12,17 @@ const Defeated_1 = __importDefault(require("@civ-clone/core-unit/Rules/Defeated"
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const EndTreatyTerm_1 = __importDefault(require("@civ-clone/base-deal-term-end-treaty/EndTreatyTerm"));
 const Expired_1 = __importDefault(require("@civ-clone/core-diplomacy/Rules/Declaration/Expired"));
+const Initiate_1 = __importDefault(require("@civ-clone/core-diplomacy/Negotiation/Initiate"));
 const Created_1 = __importDefault(require("@civ-clone/core-diplomacy/Rules/Interaction/Created"));
 const MayNegotiate_1 = __importDefault(require("@civ-clone/library-diplomacy/Rules/Player/MayNegotiate"));
 const MayOpenTalks_1 = __importDefault(require("@civ-clone/base-diplomacy/Rules/MayOpenTalks"));
+const Interaction_1 = __importDefault(require("@civ-clone/core-diplomacy/Rules/Negotiation/Interaction"));
+const OpenedTalks_1 = __importDefault(require("@civ-clone/base-diplomacy/OpenedTalks"));
 const Peace_1 = __importDefault(require("@civ-clone/base-diplomacy-declaration-peace/Peace"));
 const PeaceMade_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/PeaceMade"));
 const TakeCityState_1 = __importDefault(require("./Strategies/TakeCityState"));
 const TermValid_1 = __importDefault(require("@civ-clone/core-deal/Rules/TermValid"));
+const Terminate_1 = __importDefault(require("@civ-clone/core-diplomacy/Negotiation/Terminate"));
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
 const standing_2 = require("@civ-clone/civ1-diplomacy/lib/standing");
 const CityState_1 = require("@civ-clone/base-city-state/CityState");
@@ -27,12 +31,15 @@ const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barb
 const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"));
 const cityStateOf_1 = require("@civ-clone/base-city-state/cityStateOf");
 const declareWar_1 = require("@civ-clone/civ1-diplomacy/lib/declareWar");
+/** The id of the rule by which a battle puts off a city state's peace. */
+exports.WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
 /**
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
- * - it holds no talks, so it never demands tribute or decides on war in them. Those a player opens (Deals) it holds while
- *   at peace;
+ * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
+ *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
+ *   (Deals) it holds while at peace;
  * - a peace it breaks itself is made again at once. One a player breaks, however they do it (a declaration, a sneak
  *   attack, a city incited, a call to war), is a war they began, until they stop fighting and ask for peace;
  * - no computer player is talked into breaking its peace with one it's a friend of;
@@ -59,6 +66,21 @@ const registerRelations = (game) => {
     game.rules.register(new Created_1.default('city-states-civ1:interaction/created/peace-on-meeting', new Criterion_1.default((interaction) => interaction instanceof Contact_1.default), new Effect_1.default((interaction) => {
         const [one, other] = interaction.players();
         keepPeace(one, other);
+    })), 
+    // However a peace is made, the war they began is over.
+    new Created_1.default('city-states-civ1:interaction/created/peace-made', new Criterion_1.default((interaction) => interaction instanceof Peace_1.default), new Effect_1.default((interaction) => {
+        const [one, other] = interaction.players(), sides = sidesOf(one, other);
+        if (sides !== null) {
+            (0, standing_1.endWar)(game, sides.player, sides.cityState);
+        }
+    })), new Interaction_1.default('city-states-civ1:negotiation/interaction/no-talks', new Criterion_1.default((interaction, negotiation) => interaction instanceof Initiate_1.default &&
+        !(negotiation instanceof OpenedTalks_1.default) &&
+        between(negotiation.players()[0], negotiation.players()[1])), new Effect_1.default((_, negotiation) => {
+        const [one, other] = negotiation.players(), sides = sidesOf(one, other);
+        negotiation.proceed(new Terminate_1.default(one, negotiation, game.rules));
+        if (sides !== null) {
+            game.engine.emit('city-state:no-talks', sides.player, sides.cityState);
+        }
     })), new TurnStart_1.default('city-states-civ1:player/turn-start/keep-peace', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((player) => (0, standing_1.standingCityStates)(game)
         .filter((cityState) => cityState !== player && (0, standing_1.haveMet)(game, player, cityState))
         .forEach((cityState) => keepPeace(player, cityState)))), new Expired_1.default('city-states-civ1:declaration/expired/peace-broken', new Criterion_1.default((declaration) => declaration instanceof Peace_1.default), new Effect_1.default((declaration, by = null) => {
@@ -70,11 +92,11 @@ const registerRelations = (game) => {
         keepPeace(one, other);
     })), 
     // Every attack they make in such a war puts off its peace, won or lost.
-    new Defeated_1.default('city-states-civ1:unit/defeated/war-goes-on', new Criterion_1.default((loser, winner) => winner !== null && isAtWar(loser.player(), winner.player())), new Effect_1.default((loser, winner, action) => {
+    new Defeated_1.default(exports.WAR_GOES_ON, new Criterion_1.default((loser, winner) => winner !== null && isAtWar(loser.player(), winner.player())), new Effect_1.default((loser, winner, action) => {
         var _a;
         const { player, cityState } = sidesOf(loser.player(), winner.player());
         if (((_a = action === null || action === void 0 ? void 0 : action.unit().player()) !== null && _a !== void 0 ? _a : player) === player) {
-            (0, standing_1.wrong)(game, player, cityState);
+            (0, standing_1.fought)(game, player, cityState);
         }
     })), new MayNegotiate_1.default('city-states-civ1:player/may-negotiate/not-city-states', new Criterion_1.default(between), new Effect_1.default(() => false)), new MayOpenTalks_1.default('city-states-civ1:player/may-open-talks/not-at-war', new Criterion_1.default(isAtWar), new Effect_1.default(() => false)), 
     // Civilization's computer players talk each other into ending a peace with an enemy.

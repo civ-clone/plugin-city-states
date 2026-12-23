@@ -18,6 +18,7 @@ import {
 import {
   declareWar,
   activeDeclarations,
+  makePeace as signPeace,
 } from '@civ-clone/civ1-diplomacy/lib/declareWar';
 import {
   register as registerDiplomacy,
@@ -27,11 +28,15 @@ import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeT
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import EndTreatyTerm from '@civ-clone/base-deal-term-end-treaty/EndTreatyTerm';
 import Game from '@civ-clone/core-game/Game';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import Initiate from '@civ-clone/core-diplomacy/Negotiation/Initiate';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
 import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
+import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
+import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
@@ -39,13 +44,14 @@ import { ScienceCityState } from '@civ-clone/city-states/CityStateTypes';
 import SendGifts from '@civ-clone/city-states/Strategies/SendGifts';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import Unit from '@civ-clone/core-unit/Unit';
 import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
 import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import { ownTypes } from '@civ-clone/city-states/registerInfluence';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
-import registerRelations from '../registerRelations';
+import registerRelations, { WAR_GOES_ON } from '../registerRelations';
 import registerStrategies from '@civ-clone/city-states/registerStrategies';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
 
@@ -190,6 +196,77 @@ describe('War and peace with a city state', (): void => {
     expect(answers(MayOpenTalks, one, held)).to.eql([]);
     declareWar(dependenciesOf(game), one, held);
     expect(answers(MayOpenTalks, one, held)).to.eql([false]);
+  });
+});
+
+describe('Talks with a city state', (): void => {
+  it('should end as they begin, a Diplomat’s audience included', (): void => {
+    const { game, held, meet, one, other } = start(),
+      told: Player[][] = [],
+      begin = (NegotiationType: typeof Negotiation, ...players: Player[]) => {
+        const negotiation = new NegotiationType(...players, game.rules);
+
+        negotiation.proceed(new Initiate(players[0], negotiation, game.rules));
+
+        return negotiation.terminated();
+      };
+
+    game.engine.on('city-state:no-talks', (...players: Player[]) =>
+      told.push(players)
+    );
+    [held, other].forEach((met) => meet(one, met));
+
+    expect(begin(Negotiation, held, one)).to.be.true;
+    expect(told).to.eql([[one, held]]);
+    // Those they open themselves, for Deals, and any other's.
+    expect(begin(OpenedTalks, one, held)).to.be.false;
+    expect(begin(Negotiation, other, one)).to.be.false;
+    expect(told).to.have.lengthOf(1);
+  });
+
+  it('should leave no war behind a peace, however it’s made', (): void => {
+    const { game, held, meet, one, second } = start(),
+      dependencies = dependenciesOf(game);
+
+    [held, second].forEach((cityState) => meet(one, cityState));
+    declareWar(dependencies, one, held);
+    signPeace(dependencies, held, one);
+
+    expect(atWarWith(game, one, held)).to.be.false;
+    expect(atPeaceWith(game, one, held)).to.be.true;
+
+    // So breaking it is another wrong.
+    declareWar(dependencies, one, held);
+    expect(influenceOf(game, one, second)).to.equal(-20);
+  });
+});
+
+describe('A battle in a war with a city state', (): void => {
+  it('should put off its peace when they attack, and not when it does', (): void => {
+    const { game, held, meet, one } = start(),
+      unit = (player: Player): Unit =>
+        Object.assign(Object.create(Unit.prototype), {
+          player: () => player,
+        }),
+      [mine, theirs] = [unit(one), unit(held)],
+      battle = (loser: Unit, winner: Unit, attacker: Unit): void => {
+        warGoesOn.process(loser, winner, { unit: () => attacker } as any);
+      },
+      warGoesOn = game.rules
+        .get(Defeated)
+        .find((rule: Defeated) => rule.id() === WAR_GOES_ON)!;
+
+    meet(one, held);
+    declareWar(dependenciesOf(game), one, held);
+
+    for (let turn = 0; turn < 6; turn++) {
+      game.turn.increment();
+    }
+
+    battle(mine, theirs, theirs);
+    expect(turnsToPeace(game, one, held)).to.equal(4);
+    battle(mine, theirs, mine);
+    expect(turnsToPeace(game, one, held)).to.equal(10);
   });
 });
 

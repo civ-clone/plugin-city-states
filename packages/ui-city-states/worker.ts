@@ -198,6 +198,17 @@ contribute('@civ-clone/ui-city-states', {
             ),
     ],
     [
+      'city-state:no-talks',
+      (ctx, player: Player, cityState: Player) =>
+        player !== ctx.player() || ctx.watching
+          ? null
+          : new Notification(
+              'CityStates.no-talks',
+              { civilization: civilizationOf(cityState) },
+              true
+            ),
+    ],
+    [
       'city-states:peace',
       (ctx, player: Player, cityState: Player) =>
         player !== ctx.player() || ctx.watching
