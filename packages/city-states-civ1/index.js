@@ -1,0 +1,32 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.register = void 0;
+const EarthStartTileRegistry_1 = require("@civ-clone/civ1-earth-generator/EarthStartTileRegistry");
+const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
+const AttributeRegistry_1 = require("@civ-clone/core-civilization/AttributeRegistry");
+const added_1 = __importDefault(require("@civ-clone/city-states/added"));
+const registerCivilizationAllowed_1 = __importDefault(require("@civ-clone/civ1-earth-generator/registerCivilizationAllowed"));
+const registerEarthStartTiles_1 = __importDefault(require("./registerEarthStartTiles"));
+const registerNationalThemes_1 = __importDefault(require("./registerNationalThemes"));
+/**
+ * What Civilization's rules need of each city state the add-on brought: a national theme, borrowed from one of
+ *  Civilization's own civilizations, its real place on every Earth map, and the rule that keeps it off an Earth map beside
+ *  a civilization that starts too close.
+ */
+const register = (game = {
+    attributes: AttributeRegistry_1.instance,
+    earthStartTiles: EarthStartTileRegistry_1.instance,
+    rules: RuleRegistry_1.instance,
+}, civilizations = added_1.default) => {
+    (0, registerNationalThemes_1.default)(game.attributes, civilizations);
+    (0, registerEarthStartTiles_1.default)(game.earthStartTiles, civilizations);
+    (0, registerCivilizationAllowed_1.default)(civilizations, game.rules, game.earthStartTiles);
+};
+exports.register = register;
+// The plugin loader imports this for its side effects, after the add-on.
+(0, exports.register)();
+exports.default = exports.register;
+//# sourceMappingURL=index.js.map
