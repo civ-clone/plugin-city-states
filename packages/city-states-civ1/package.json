@@ -17,6 +17,7 @@
       "@civ-clone/civ1-civilization",
       "@civ-clone/civ1-diplomacy",
       "@civ-clone/civ1-earth-generator",
+      "@civ-clone/civ1-unit",
       "@civ-clone/simple-ai-client"
     ],
     "importsOnly": [
