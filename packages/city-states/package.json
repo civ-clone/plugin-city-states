@@ -1,0 +1,31 @@
+{
+  "name": "@civ-clone/city-states",
+  "version": "0.1.0",
+  "description": "City states for any civ-clone game, ticked in New Game's Rules section: players that hold a single city, eight nations that only ever play as one, or any civilization.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-city-states.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "addOn": {
+      "id": "city-states"
+    },
+    "conflicts": [
+      "@civ-clone/civ2-civilization"
+    ]
+  },
+  "peerDependencies": {
+    "@civ-clone/base-city-state": "^0.1.0",
+    "@civ-clone/base-civilizations": "^0.1.0",
+    "@civ-clone/base-leader-trait-aggression": "^0.1.2",
+    "@civ-clone/base-leader-trait-development": "^0.1.2",
+    "@civ-clone/base-leader-trait-militarism": "^0.1.2",
+    "@civ-clone/core-civilization": "^0.1.11",
+    "@civ-clone/core-game": "^0.1.20"
+  }
+}
