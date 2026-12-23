@@ -72,14 +72,15 @@ const registerLand = (game) => {
             (from === to || !(0, exports.isLandOf)(game, unit.player(), cityState, from)));
     }), new Criterion_1.default((unit) => (0, exports.isMilitary)(game, unit)), new Effect_1.default(() => true)), new OnLand_1.default('city-states-civ1:player/on-land', new Effect_1.default((player, cityState) => claimedBy(game, cityState).some((tile) => game.units
         .getByTile(tile)
-        .some((unit) => unit.player() === player && isArmed(unit)) && (0, exports.isLandOf)(game, player, cityState, tile)))), new Moved_1.default('city-states-civ1:unit/moved/onto-land', new Criterion_1.default((unit) => (0, exports.isMilitary)(game, unit)), new Effect_1.default((unit, action) => {
+        .some((unit) => unit.player() === player && isArmed(unit)) && (0, exports.isLandOf)(game, player, cityState, tile)))), new Moved_1.default('city-states-civ1:unit/moved/onto-land', new Effect_1.default((unit, action) => {
         const player = unit.player();
         (0, standing_1.standingCityStates)(game)
             .filter((cityState) => cityState !== player &&
             (0, exports.isLandOf)(game, player, cityState, unit.tile()) &&
             // Or they've only just met.
             (!(0, standing_1.knowsOfLand)(player, cityState) ||
-                !(0, exports.isLandOf)(game, player, cityState, action.from())))
+                !(0, exports.isLandOf)(game, player, cityState, action.from())) &&
+            (0, exports.isMilitary)(game, unit))
             .forEach((cityState) => (0, standing_1.tellOfLand)(game, player, cityState));
     })));
 };

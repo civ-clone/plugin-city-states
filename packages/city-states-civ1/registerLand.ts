@@ -131,7 +131,6 @@ export const registerLand = (game: Game): void => {
     ),
     new Moved(
       'city-states-civ1:unit/moved/onto-land',
-      new Criterion((unit: Unit): boolean => isMilitary(game, unit)),
       new Effect((unit: Unit, action: Action): void => {
         const player = unit.player();
 
@@ -142,7 +141,8 @@ export const registerLand = (game: Game): void => {
               isLandOf(game, player, cityState, unit.tile()) &&
               // Or they've only just met.
               (!knowsOfLand(player, cityState) ||
-                !isLandOf(game, player, cityState, action.from()))
+                !isLandOf(game, player, cityState, action.from())) &&
+              isMilitary(game, unit)
           )
           .forEach((cityState) => tellOfLand(game, player, cityState));
       })
