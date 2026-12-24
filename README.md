@@ -27,6 +27,7 @@ On an Earth map each of the eight starts at its real place, and can't play besid
 The rules are [base-city-state-influence](https://github.com/civ-clone/base-city-state-influence)'s; the numbers
 (`city-states/numbers.ts`) and the types (`city-states/CityStateTypes.ts`) are the add-on's.
 
+- A player meets a city state as soon as they see its city, on a map they're shown as much as with their own units.
 - A city state is at peace with everyone it meets, and never goes to war itself.
 - It keeps to its city: its computer player (`city-states-civ1/Strategies/StayHome.ts`) guards it and works its land, and
   never explores, settles or builds parts of a spaceship. Its soldiers attack only an enemy beside them that they're much

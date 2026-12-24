@@ -5,6 +5,7 @@ import {
   giftsFor,
   giveGift,
   goldTreasury,
+  haveMet,
   influenceOf,
   makePeace,
   standingWith,
@@ -42,9 +43,12 @@ import Player from '@civ-clone/core-player/Player';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import { ScienceCityState } from '@civ-clone/city-states/CityStateTypes';
 import SendGifts from '@civ-clone/city-states/Strategies/SendGifts';
+import Sighting from '@civ-clone/base-diplomacy-interaction-contact/Sighting';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
+import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
+import VisibilityChanged from '@civ-clone/core-player-world/Rules/Player/VisibilityChanged';
 import WarCall from '@civ-clone/civ1-diplomacy/Records/WarCall';
 import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
@@ -86,21 +90,28 @@ const start = () => {
 
   const [one, other, held, second] = [player(), player(), player(), player()];
 
-  [held, second].forEach((cityState) => {
-    makeCityState(game, cityState);
-    // As much of a city as standing asks for.
+  // As much of a city as standing, and seeing it, asks for.
+  const settle = (player: Player): void => {
+    const tile = {} as Tile;
+
     game.cities.register(
       Object.assign(Object.create(City.prototype), {
         destroyed: () => false,
-        id: () => cityState.id(),
+        id: () => player.id(),
         keys: () => [],
-        player: () => cityState,
-        tile: () => null,
+        originalPlayer: () => player,
+        player: () => player,
+        tile: () => tile,
       })
     );
+  };
+
+  [held, second].forEach((cityState) => {
+    makeCityState(game, cityState);
+    settle(cityState);
   });
 
-  return { game, held, meet, one, other, second };
+  return { game, held, meet, one, other, second, settle };
 };
 
 describe('War and peace with a city state', (): void => {
@@ -120,6 +131,66 @@ describe('War and peace with a city state', (): void => {
       { gold: 100, worth: 22 },
       { gold: 200, worth: 48 },
     ]);
+  });
+
+  // As a shared map shows a player its city, or a ship that passes it.
+  it('should be met, and at peace, by a player who sees its city', (): void => {
+    const { game, held, one, other, second, settle } = start(),
+      told: Player[][] = [],
+      see = (seer: Player, seen: Player) =>
+        game.rules.process(
+          VisibilityChanged,
+          game.cities.getByPlayer(seen)[0].tile(),
+          seer
+        );
+
+    [one, other].forEach(settle);
+
+    game.engine.on('city-state:met', (...met: Player[]) => told.push(met));
+
+    see(one, held);
+    see(one, held);
+
+    expect(haveMet(game, one, held)).to.be.true;
+    expect(atPeaceWith(game, one, held)).to.be.true;
+    expect(told).to.eql([[one, held]]);
+
+    // Seeing anyone else's is no meeting, nor is a city state's seeing theirs.
+    see(one, other);
+    see(second, one);
+    see(second, held);
+
+    expect(haveMet(game, one, other)).to.be.false;
+    expect(haveMet(game, one, second)).to.be.false;
+    expect(haveMet(game, second, held)).to.be.false;
+  });
+
+  it('should not be met once its city is lost', (): void => {
+    const { game, held, one } = start();
+
+    game.interactions.register(new Sighting(one, held, game.rules, game.turn));
+    game.cities.unregister(...game.cities.getByPlayer(held));
+    game.rules.process(TurnStart, one);
+
+    expect(haveMet(game, one, held)).to.be.false;
+  });
+
+  it('should be met as a turn starts by a player who saw its city before that was meeting it', (): void => {
+    const { game, held, one, other, second } = start();
+
+    game.interactions.register(
+      new Sighting(one, held, game.rules, game.turn),
+      new Sighting(second, one, game.rules, game.turn)
+    );
+    game.rules.process(TurnStart, other);
+    game.rules.process(TurnStart, second);
+    expect(haveMet(game, one, held)).to.be.false;
+
+    game.rules.process(TurnStart, one);
+
+    expect(haveMet(game, one, held)).to.be.true;
+    expect(atPeaceWith(game, one, held)).to.be.true;
+    expect(haveMet(game, one, second)).to.be.false;
   });
 
   it('should make peace with those met before it did, as a turn starts', (): void => {
