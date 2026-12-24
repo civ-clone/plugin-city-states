@@ -40,6 +40,11 @@ describe('city-states-civ1', (): void => {
   it('has a place on the Earth for each of the eight', (): void =>
     expect(earthStartTiles.map(([Type]) => Type)).to.have.members(types));
 
+  it('has computer players pay for gifts by the difficulty', (): void =>
+    expect(
+      ruleRegistryInstance.getById('city-states-civ1:gift-price/difficulty')
+    ).to.not.be.null);
+
   it('registers one rule to keep them apart from those too close', (): void =>
     expect(ruleRegistryInstance.get(CivilizationAllowed)).to.have.lengthOf(1));
 
