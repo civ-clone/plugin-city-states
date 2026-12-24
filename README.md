@@ -46,6 +46,8 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   Settlers, Diplomats, Caravans and the like come and go for nothing. Its land is what's inside its borders, where the
   game has them (the Culture add-on), or else the land that its city could work and no one else's could. Computer
   players' military units go round it, and leave it if they're there.
+- With the Religion add-on, it founds no pantheon or religion, and doesn't count towards how many the world can have.
+  Its city can still follow one.
 - Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
 
 Another package adds a type by registering it with `cityStateTypes`: base-city-state-influence's README says how.
