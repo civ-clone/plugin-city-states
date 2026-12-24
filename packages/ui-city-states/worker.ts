@@ -32,6 +32,7 @@ import Venetian from '@civ-clone/base-civilizations/Venetian/Venetian';
 import added from '@civ-clone/city-states/added';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { heldBy } from '@civ-clone/core-territory/TileOwner';
 import { influences } from '@civ-clone/base-city-state-influence/Influence';
 import { instance as attributeRegistryInstance } from '@civ-clone/core-civilization/AttributeRegistry';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
@@ -61,6 +62,37 @@ buildingStyles
 
 const civilizationOf = (player: Player): string =>
   typeNameOf(player.civilization().sourceClass());
+
+/**
+ * Where `cityState` is, by what `player` knows: its city, or the nearest tile to it they've seen inside its borders, or
+ *  null when they've only met its units.
+ */
+export const placeOf = (
+  player: Player,
+  cityState: Player
+): { x: number; y: number } | null => {
+  const playerWorld = defaultGame.playerWorlds
+      .getBy('player', player)
+      .find((candidate) => candidate.player() === player),
+    [nearest] =
+      playerWorld === undefined
+        ? []
+        : defaultGame.cities
+            .getByPlayer(cityState)
+            .flatMap((city) =>
+              [city.tile(), ...(heldBy(city) ?? [])]
+                .filter((tile) => playerWorld.includes(tile))
+                .map((tile) => ({
+                  tile,
+                  distance: city.tile().distanceFrom(tile),
+                }))
+            )
+            .sort((a, b) => a.distance - b.distance);
+
+  return nearest === undefined
+    ? null
+    : { x: nearest.tile.x(), y: nearest.tile.y() };
+};
 
 // What a notice says of a player's standing with a city state now, and why, as the end of its translation's key.
 const standingContext = (
@@ -239,6 +271,14 @@ contribute('@civ-clone/ui-city-states', {
 
 defaultGame.additionalData.register(
   new AdditionalData(Player, 'cityStates', (player: Player) =>
-    cityStateReport(defaultGame, player)
+    cityStateReport(defaultGame, player).map((cityState) => ({
+      ...cityState,
+      at: placeOf(
+        player,
+        defaultGame.players
+          .entries()
+          .find((player) => player.id() === cityState.id)!
+      ),
+    }))
   )
 );

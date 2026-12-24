@@ -40,6 +40,7 @@ import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
+import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import { ScienceCityState } from '@civ-clone/city-states/CityStateTypes';
 import SendGifts from '@civ-clone/city-states/Strategies/SendGifts';
@@ -54,6 +55,7 @@ import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
 import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
+import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { ownTypes } from '@civ-clone/city-states/registerInfluence';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
 import registerRelations, { WAR_GOES_ON } from '../registerRelations';
@@ -163,6 +165,59 @@ describe('War and peace with a city state', (): void => {
     expect(haveMet(game, one, other)).to.be.false;
     expect(haveMet(game, one, second)).to.be.false;
     expect(haveMet(game, second, held)).to.be.false;
+  });
+
+  // With Culture, whose borders reach well past a city.
+  it('should be met, and at peace, by a player who sees a tile inside its borders', (): void => {
+    const { game, held, one, other, settle } = start(),
+      border = (owner: Player): Tile => {
+        const tile = {} as Tile;
+
+        game
+          .extension(tileOwners)
+          .claim(tile, game.cities.getByPlayer(owner)[0]);
+
+        return tile;
+      };
+
+    settle(other);
+
+    const land = border(held),
+      theirs = border(other);
+
+    game.rules.process(VisibilityChanged, {} as Tile, one);
+    game.rules.process(VisibilityChanged, theirs, one);
+    expect(haveMet(game, one, held)).to.be.false;
+
+    game.rules.process(VisibilityChanged, land, one);
+
+    expect(haveMet(game, one, held)).to.be.true;
+    expect(atPeaceWith(game, one, held)).to.be.true;
+    expect(haveMet(game, one, other)).to.be.false;
+  });
+
+  it('should be met as a turn starts by a player who knew a tile its borders have grown over', (): void => {
+    const { game, held, one, other, second } = start(),
+      tile = {} as Tile,
+      knows = (player: Player, ...tiles: Tile[]): void =>
+        game.playerWorlds.register(
+          Object.assign(Object.create(PlayerWorld.prototype), {
+            includes: (tile: Tile) => tiles.includes(tile),
+            player: () => player,
+          })
+        );
+
+    knows(one, tile);
+    knows(other);
+    [one, other].forEach((player) => game.rules.process(TurnStart, player));
+    expect(haveMet(game, one, held)).to.be.false;
+
+    game.extension(tileOwners).claim(tile, game.cities.getByPlayer(held)[0]);
+    [one, other].forEach((player) => game.rules.process(TurnStart, player));
+
+    expect(haveMet(game, one, held)).to.be.true;
+    expect(haveMet(game, one, second)).to.be.false;
+    expect(haveMet(game, other, held)).to.be.false;
   });
 
   it('should not be met once its city is lost', (): void => {

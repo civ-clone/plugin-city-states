@@ -30,6 +30,7 @@ const VisibilityChanged_1 = __importDefault(require("@civ-clone/core-player-worl
 const standing_2 = require("@civ-clone/civ1-diplomacy/lib/standing");
 const CityState_1 = require("@civ-clone/base-city-state/CityState");
 const registerRules_1 = require("@civ-clone/civ1-diplomacy/registerRules");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barbarian/isBarbarian"));
 const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"));
 const cityStateOf_1 = require("@civ-clone/base-city-state/cityStateOf");
@@ -40,8 +41,9 @@ exports.WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
 /**
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
- * - a player who sees its city has met it, however they came to see it: a map they were shown, say. Civilization itself
- *   has the player know of it (`Sighting`), but meet it only as units do;
+ * - a player who sees its city, or a tile inside its borders where the game has them (Culture), has met it, however they
+ *   came to see it: a map they were shown, say. Civilization itself has the player know of whoever's city they see
+ *   (`Sighting`), but meet them only as units do;
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
  * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
  *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
@@ -68,6 +70,16 @@ const registerRelations = (game) => {
             !isAtWar(one, other)) {
             (0, declareWar_1.makePeace)(dependencies, one, other);
         }
+    }, 
+    // Whether `player` knows a tile inside `cityState`'s borders, in a game that has them.
+    knowsBorders = (player, cityState) => {
+        const playerWorld = game.playerWorlds
+            .getBy('player', player)
+            .find((candidate) => candidate.player() === player);
+        return (playerWorld !== undefined &&
+            game.cities
+                .getByPlayer(cityState)
+                .some((city) => { var _a; return ((_a = (0, TileOwner_1.heldBy)(city)) !== null && _a !== void 0 ? _a : []).some((tile) => playerWorld.includes(tile)); }));
     }, meetSeen = (player, cityState) => {
         if ((0, cityStateOf_1.isCityState)(game, cityState) &&
             (0, standing_1.seeksInfluence)(game, player) &&
@@ -76,17 +88,22 @@ const registerRelations = (game) => {
         }
     };
     game.rules.register(new VisibilityChanged_1.default('city-states-civ1:player/visibility-changed/met-on-sight', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((tile, player) => {
-        const city = game.cities.getByTile(tile);
-        if (city !== null) {
-            meetSeen(player, city.player());
+        var _a, _b;
+        const seen = (_b = (_a = game.cities.getByTile(tile)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : (0, TileOwner_1.holderOf)(tile);
+        if (seen !== null) {
+            meetSeen(player, seen);
         }
     })), 
-    // One whose city was founded on a tile they knew, and those seen in a game saved before seeing was meeting.
+    // One whose city was founded on a tile they knew, or whose borders have grown over one, and those seen in a game saved
+    //  before seeing was meeting.
     new TurnStart_1.default('city-states-civ1:player/turn-start/met-on-sight', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((player) => (0, standing_1.standingCityStates)(game)
-        .filter((cityState) => game.interactions
-        .getByPlayers(player, cityState)
-        .some((interaction) => interaction instanceof Sighting_1.default &&
-        interaction.seer() === player))
+        .filter((cityState) => cityState !== player &&
+        !(0, standing_1.haveMet)(game, player, cityState) &&
+        (game.interactions
+            .getByPlayers(player, cityState)
+            .some((interaction) => interaction instanceof Sighting_1.default &&
+            interaction.seer() === player) ||
+            knowsBorders(player, cityState)))
         .forEach((cityState) => meetSeen(player, cityState)))), new Created_1.default('city-states-civ1:interaction/created/peace-on-meeting', new Criterion_1.default((interaction) => interaction instanceof Contact_1.default), new Effect_1.default((interaction) => {
         const [one, other] = interaction.players();
         keepPeace(one, other);
