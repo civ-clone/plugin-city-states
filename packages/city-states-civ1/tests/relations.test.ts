@@ -116,6 +116,9 @@ const start = () => {
   return { game, held, meet, one, other, second, settle };
 };
 
+const cityTile = (game: Game, player: Player): Tile =>
+  game.cities.getByPlayer(player)[0].tile();
+
 describe('War and peace with a city state', (): void => {
   it('should begin at peace, two city states included', (): void => {
     const { game, held, meet, one, other, second } = start(),
@@ -135,6 +138,23 @@ describe('War and peace with a city state', (): void => {
     ]);
   });
 
+  it('should welcome each player it meets with gold, the first with more', (): void => {
+    const { game, held, meet, one, other, second } = start(),
+      gold = (): number[] =>
+        [one, other, held, second].map((player) =>
+          goldTreasury(game, player)!.value()
+        );
+
+    meet(held, second);
+    game.rules.process(VisibilityChanged, cityTile(game, held), other);
+    expect(gold()).to.eql([0, 45, 0, 0]);
+    meet(one, held);
+    expect(gold()).to.eql([25, 45, 0, 0]);
+    // Seen again, it has nothing more for them.
+    game.rules.process(VisibilityChanged, cityTile(game, held), other);
+    expect(gold()).to.eql([25, 45, 0, 0]);
+  });
+
   // As a shared map shows a player its city, or a ship that passes it.
   it('should be met, and at peace, by a player who sees its city', (): void => {
     const { game, held, one, other, second, settle } = start(),
@@ -148,7 +168,9 @@ describe('War and peace with a city state', (): void => {
 
     [one, other].forEach(settle);
 
-    game.engine.on('city-state:met', (...met: Player[]) => told.push(met));
+    game.engine.on('city-state:met', (player: Player, cityState: Player) =>
+      told.push([player, cityState])
+    );
 
     see(one, held);
     see(one, held);

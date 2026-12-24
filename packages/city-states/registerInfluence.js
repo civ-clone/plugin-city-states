@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerInfluence = exports.ownTypes = void 0;
 const numbers_1 = require("./numbers");
 const CityStateTypes_1 = require("./CityStateTypes");
+const presents_1 = require("@civ-clone/base-city-state-influence/presents");
 const InfluenceNumber_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/InfluenceNumber"));
 const BonusGrowth_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/BonusGrowth"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
@@ -14,6 +15,7 @@ const GiftWorth_1 = __importDefault(require("@civ-clone/base-city-state-influenc
 const GiftsOffered_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/GiftsOffered"));
 const Gold_1 = __importDefault(require("@civ-clone/base-city-yield-gold/Gold"));
 const Luxuries_1 = __importDefault(require("@civ-clone/base-city-yield-luxuries/Luxuries"));
+const Present_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/Present"));
 const Production_1 = __importDefault(require("@civ-clone/base-terrain-yield-production/Production"));
 const Research_1 = __importDefault(require("@civ-clone/base-city-yield-research/Research"));
 const CityStateType_1 = require("@civ-clone/base-city-state-influence/CityStateType");
@@ -27,7 +29,8 @@ exports.ownTypes = [
     CityStateTypes_1.LuxuriesCityState,
 ];
 /**
- * City states' friends and allies in `game` (base-city-state-influence), with the add-on's numbers and types: Science,
+ * City states' friends and allies in `game` (base-city-state-influence), with the add-on's numbers, the gold each gives as
+ *  a player meets it (`welcome`), and the add-on's types: Science,
  *  Gold and Production in the capital, and Luxuries, one happier citizen, in the largest cities.
  */
 const registerInfluence = (game) => {
@@ -39,7 +42,9 @@ const registerInfluence = (game) => {
         var _a, _b;
         return ((_b = (_a = numbers_1.gifts.find(([offered]) => offered === gold)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : 0) *
             numbers_1.REPEATED_GIFT ** lately;
-    })), new BonusGrowth_1.default('city-states:bonus-growth', new Effect_1.default((player) => {
+    })), new Present_1.default('city-states:present/welcome', new Criterion_1.default((occasion) => occasion === 'met'), new Effect_1.default((_, player, cityState) => (0, presents_1.goldPresent)(game, player, (0, presents_1.metEarlier)(game, player, cityState) === 0
+        ? numbers_1.welcome.first
+        : numbers_1.welcome.later))), new BonusGrowth_1.default('city-states:bonus-growth', new Effect_1.default((player) => {
         const [research] = game.playerResearch.getBy('player', player), all = game.advances.length;
         return research === undefined || all === 0
             ? 0

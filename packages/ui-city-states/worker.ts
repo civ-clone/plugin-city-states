@@ -15,6 +15,10 @@ import {
   cityStateById,
   cityStateReport,
 } from '@civ-clone/base-city-state-influence/report';
+import type {
+  Occasion,
+  Present,
+} from '@civ-clone/base-city-state-influence/presents';
 import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import Attribute from '@civ-clone/core-civilization/Attribute';
 import type { BuildingStyle } from '@civ-clone/ui-worker-client/workerRules';
@@ -171,8 +175,11 @@ contribute('@civ-clone/ui-city-states', {
   notifications: [
     [
       'city-state:met',
-      (ctx, player: Player, cityState: Player) => {
-        const Type = typeOf(defaultGame, cityState);
+      (ctx, player: Player, cityState: Player, presents: Present[]) => {
+        const Type = typeOf(defaultGame, cityState),
+          gold = presents
+            .filter(({ kind }) => kind === 'Gold')
+            .reduce((total, { amount }) => total + amount, 0);
 
         return player !== ctx.player() || ctx.watching || Type === null
           ? null
@@ -181,10 +188,36 @@ contribute('@civ-clone/ui-city-states', {
               {
                 civilization: civilizationOf(cityState),
                 type: typeNameOf(Type),
+                ...(gold > 0 ? { context: 'welcome', gold } : {}),
               },
               true
             );
       },
+    ],
+    [
+      'city-state:present',
+      (
+        ctx,
+        player: Player,
+        cityState: Player,
+        occasion: Occasion,
+        { amount, kind }: Present
+      ) =>
+        player !== ctx.player() ||
+        ctx.watching ||
+        // The notice of their meeting tells of it.
+        (occasion === 'met' && kind === 'Gold')
+          ? null
+          : new Notification(
+              'CityStates.present',
+              {
+                amount,
+                civilization: civilizationOf(cityState),
+                // How it's worded, by what it is: an add-on with a kind of its own adds its words.
+                context: kind,
+              },
+              true
+            ),
     ],
     [
       'city-state:standing-changed',

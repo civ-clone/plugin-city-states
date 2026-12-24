@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AI_GIFT_MARGIN = exports.AI_GIFT_CHANCE = exports.AI_GIFT_RESERVE = exports.GROWTH_STEPS = exports.REPEATED_GIFT = exports.gifts = exports.influenceNumbers = void 0;
+exports.AI_GIFT_MARGIN = exports.AI_GIFT_CHANCE = exports.AI_GIFT_RESERVE = exports.GROWTH_STEPS = exports.REPEATED_GIFT = exports.welcome = exports.gifts = exports.influenceNumbers = void 0;
 /** The numbers influence works by. Being a friend and an ally, and what war and
  *  military units on its land cost, are as Civilization V has them. */
 exports.influenceNumbers = {
@@ -22,6 +22,8 @@ exports.gifts = [
     [100, 22],
     [200, 48],
 ];
+/** The gold a city state gives a player as they meet: the first civilization to meet it, and each one after. */
+exports.welcome = { first: 45, later: 25 };
 /** What a gift that soon follows another is worth, as a part of what the last was. */
 exports.REPEATED_GIFT = 0.5;
 /** How many times what a city state gives grows, evenly through the advances: each adds what it started at again. */
