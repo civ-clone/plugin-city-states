@@ -115,6 +115,11 @@ i18next.addResources('en', 'default', {
 i18next.addResources('en', 'notification', {
   'CityStates.met.title': `We have met ${nation}, a city state`,
   'CityStates.met.body': `We have met ${nation}, a city state. Type: $t(CityStateType.{{type}}.name, { "ns": "civilization" }). It is at peace with us. Send it gifts from the City states report to become its friend.`,
+  'CityStates.met.title_welcome': `${nation} welcomes us with {{gold, number}} gold`,
+  'CityStates.met.body_welcome': `We have met ${nation}, a city state, which welcomes us with a gift of {{gold, number}} gold. Type: $t(CityStateType.{{type}}.name, { "ns": "civilization" }). It is at peace with us. Send it gifts from the City states report to become its friend.`,
+  'CityStates.present.title': `A gift from ${nation}`,
+  'CityStates.present.body': `${nation} has sent us a gift.`,
+  'CityStates.present.body_Gold': `${nation} has sent us a gift of {{amount, number}} gold.`,
   'CityStates.standing.title_friend': `Friends with ${nation}`,
   'CityStates.standing.title_ally': `Allied with ${nation}`,
   'CityStates.standing.title_fallen': `${nation} has fallen`,

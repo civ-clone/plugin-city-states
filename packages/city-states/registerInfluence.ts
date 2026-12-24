@@ -3,6 +3,7 @@ import {
   REPEATED_GIFT,
   gifts,
   influenceNumbers,
+  welcome,
 } from './numbers';
 import {
   GoldCityState,
@@ -10,6 +11,11 @@ import {
   ProductionCityState,
   ScienceCityState,
 } from './CityStateTypes';
+import {
+  Occasion,
+  goldPresent,
+  metEarlier,
+} from '@civ-clone/base-city-state-influence/presents';
 import InfluenceNumber, {
   InfluenceNumberName,
 } from '@civ-clone/base-city-state-influence/Rules/InfluenceNumber';
@@ -22,6 +28,7 @@ import GiftsOffered from '@civ-clone/base-city-state-influence/Rules/GiftsOffere
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import Luxuries from '@civ-clone/base-city-yield-luxuries/Luxuries';
 import Player from '@civ-clone/core-player/Player';
+import Present from '@civ-clone/base-city-state-influence/Rules/Present';
 import Production from '@civ-clone/base-terrain-yield-production/Production';
 import Research from '@civ-clone/base-city-yield-research/Research';
 import { cityStateTypes } from '@civ-clone/base-city-state-influence/CityStateType';
@@ -37,7 +44,8 @@ export const ownTypes = [
 ];
 
 /**
- * City states' friends and allies in `game` (base-city-state-influence), with the add-on's numbers and types: Science,
+ * City states' friends and allies in `game` (base-city-state-influence), with the add-on's numbers, the gold each gives as
+ *  a player meets it (`welcome`), and the add-on's types: Science,
  *  Gold and Production in the capital, and Luxuries, one happier citizen, in the largest cities.
  */
 export const registerInfluence = (game: Game): void => {
@@ -71,6 +79,19 @@ export const registerInfluence = (game: Game): void => {
         (gold: number, lately: number): number =>
           (gifts.find(([offered]) => offered === gold)?.[1] ?? 0) *
           REPEATED_GIFT ** lately
+      )
+    ),
+    new Present(
+      'city-states:present/welcome',
+      new Criterion((occasion: Occasion): boolean => occasion === 'met'),
+      new Effect((_: Occasion, player: Player, cityState: Player) =>
+        goldPresent(
+          game,
+          player,
+          metEarlier(game, player, cityState) === 0
+            ? welcome.first
+            : welcome.later
+        )
       )
     ),
     new BonusGrowth(

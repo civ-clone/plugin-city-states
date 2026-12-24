@@ -4,6 +4,11 @@ import { InfluenceNumberName } from '@civ-clone/base-city-state-influence/Rules/
 export declare const influenceNumbers: Record<InfluenceNumberName, number>;
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 export declare const gifts: [gold: number, influence: number][];
+/** The gold a city state gives a player as they meet: the first civilization to meet it, and each one after. */
+export declare const welcome: {
+  first: number;
+  later: number;
+};
 /** What a gift that soon follows another is worth, as a part of what the last was. */
 export declare const REPEATED_GIFT = 0.5;
 /** How many times what a city state gives grows, evenly through the advances: each adds what it started at again. */

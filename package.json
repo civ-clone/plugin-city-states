@@ -15,7 +15,7 @@
     "@civ-clone/base-city-improvement-capitalization": "^0.1.0",
     "@civ-clone/base-city-improvement-palace": "^0.1.0",
     "@civ-clone/base-city-state": "^0.1.0",
-    "@civ-clone/base-city-state-influence": "^0.1.1",
+    "@civ-clone/base-city-state-influence": "^0.1.2",
     "@civ-clone/base-city-yield-gold": "^0.1.1",
     "@civ-clone/base-city-yield-luxuries": "^0.1.0",
     "@civ-clone/base-city-yield-research": "^0.1.1",

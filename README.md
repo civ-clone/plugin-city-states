@@ -30,6 +30,8 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
 - A player meets a city state as soon as they see its city, or a tile inside its borders where the game has them (Culture),
   on a map they're shown as much as with their own units. If it was founded on a tile they already knew, or its borders grew
   over one, they meet it as their next turn starts.
+- As they meet, it gives them gold: 45 to the first civilization to meet it, and 25 to each after that. Computer players are
+  given it too.
 - A city state is at peace with everyone it meets, and never goes to war itself.
 - It keeps to its city: its computer player (`city-states-civ1/Strategies/StayHome.ts`) guards it and works its land, and
   never explores, settles or builds parts of a spaceship. Its soldiers attack only an enemy beside them that they're much
@@ -53,7 +55,8 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   Its city can still follow one.
 - Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
 
-Another package adds a type by registering it with `cityStateTypes`: base-city-state-influence's README says how.
+Another package adds a type by registering it with `cityStateTypes`, or has city states give something else, or on another
+occasion, with a `Present` rule: base-city-state-influence's README says how.
 
 ## Building and testing
 

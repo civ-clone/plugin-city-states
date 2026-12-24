@@ -23,6 +23,9 @@ export const gifts: [gold: number, influence: number][] = [
   [200, 48],
 ];
 
+/** The gold a city state gives a player as they meet: the first civilization to meet it, and each one after. */
+export const welcome = { first: 45, later: 25 };
+
 /** What a gift that soon follows another is worth, as a part of what the last was. */
 export const REPEATED_GIFT = 0.5;
 
