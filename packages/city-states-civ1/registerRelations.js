@@ -41,7 +41,7 @@ exports.WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
  * - a player who sees its city has met it, however they came to see it: a map they were shown, say. Civilization itself
- *   has them know of each other (`Sighting`), but meet only as units do;
+ *   has the player know of it (`Sighting`), but meet it only as units do;
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
  * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
  *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
