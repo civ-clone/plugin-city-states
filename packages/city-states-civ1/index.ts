@@ -15,6 +15,7 @@ import added from '@civ-clone/city-states/added';
 import registerCivilizationAllowed from '@civ-clone/civ1-earth-generator/registerCivilizationAllowed';
 import registerEarthStartTiles from './registerEarthStartTiles';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import registerGiftPrice from './registerGiftPrice';
 import registerLand from './registerLand';
 import registerLeaveLand from './registerLeaveLand';
 import registerNationalThemes from './registerNationalThemes';
@@ -52,6 +53,13 @@ registerRelations(defaultGame);
 registerLand(defaultGame);
 registerStayHome(defaultGame);
 registerLeaveLand(defaultGame);
+registerGiftPrice(defaultGame);
 
-export { registerLand, registerLeaveLand, registerRelations, registerStayHome };
+export {
+  registerGiftPrice,
+  registerLand,
+  registerLeaveLand,
+  registerRelations,
+  registerStayHome,
+};
 export default register;

@@ -58,6 +58,8 @@ import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { ownTypes } from '@civ-clone/city-states/registerInfluence';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
+import { Chieftain } from '@civ-clone/civ1-difficulty/Difficulties';
+import registerGiftPrice from '../registerGiftPrice';
 import registerRelations, { WAR_GOES_ON } from '../registerRelations';
 import registerStrategies from '@civ-clone/city-states/registerStrategies';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
@@ -500,6 +502,29 @@ describe('Computer players', (): void => {
     expect(send(game, one)).to.be.true;
     expect(treasury.value()).to.equal(210);
     expect(standingWith(game, one, held)).to.equal('ally');
+  });
+
+  it('should pay for a gift by the difficulty, sending one they can afford', (): void => {
+    const { game, held, meet, one } = start(),
+      treasury = goldTreasury(game, one)!;
+
+    registerGiftPrice(game);
+    game.difficulty.set(Chieftain);
+    withLuck(game, 0);
+    chooseType(game, held, ScienceCityState);
+    meet(one, held);
+
+    expect(giftsFor(game, one, held)).to.eql([
+      { gold: 120, worth: 10 },
+      { gold: 240, worth: 22 },
+      { gold: 480, worth: 48 },
+    ]);
+
+    // Enough for the largest as it's listed, though not at their price.
+    treasury.set(360);
+    expect(send(game, one)).to.be.true;
+    expect(treasury.value()).to.equal(120);
+    expect(influenceOf(game, one, held)).to.equal(22);
   });
 
   it('should settle for being a friend where the ally is out of reach', (): void => {

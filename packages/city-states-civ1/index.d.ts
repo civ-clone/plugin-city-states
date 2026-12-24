@@ -2,6 +2,7 @@ import { EarthStartTileRegistry } from '@civ-clone/civ1-earth-generator/EarthSta
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { AttributeRegistry } from '@civ-clone/core-civilization/AttributeRegistry';
 import Civilization from '@civ-clone/core-civilization/Civilization';
+import registerGiftPrice from './registerGiftPrice';
 import registerLand from './registerLand';
 import registerLeaveLand from './registerLeaveLand';
 import registerRelations from './registerRelations';
@@ -21,5 +22,11 @@ export declare const register: (
   game?: Registries,
   civilizations?: (typeof Civilization)[]
 ) => void;
-export { registerLand, registerLeaveLand, registerRelations, registerStayHome };
+export {
+  registerGiftPrice,
+  registerLand,
+  registerLeaveLand,
+  registerRelations,
+  registerStayHome,
+};
 export default register;
