@@ -38,8 +38,8 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   stronger than, and come home if they're away, or are disbanded if they can't. Missionaries and great people, with those
   add-ons, are still their own strategies' to move.
 - It holds no talks with a leader or a Diplomat. A person can still open them to trade, where the Deals add-on is on.
-- Gifts of gold bring influence, which fades by 1 a turn. With 30 a player is its friend. The one with the most, and at
-  least 60, is its ally.
+- Gifts of gold, of 75, 150 or 300, bring 10, 22 or 48 influence, less when one soon follows another. Influence fades by
+  1 a turn. With 30 a player is its friend. The one with the most, and at least 60, is its ally.
 - Each has a type, picked in New Game or dealt at random, which says what it gives: Science, Gold and Production to its
   friends' capitals, and Luxuries to their largest cities. An ally is given more, and all of it grows with the advances its
   friend knows.

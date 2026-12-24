@@ -18,9 +18,9 @@ exports.influenceNumbers = {
 };
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 exports.gifts = [
-    [50, 10],
-    [100, 22],
-    [200, 48],
+    [75, 10],
+    [150, 22],
+    [300, 48],
 ];
 /** The gold a city state gives a player as they meet: the first civilization to meet it, and each one after. */
 exports.welcome = { first: 45, later: 25 };
