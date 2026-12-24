@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/ui-city-states",
-  "version": "0.4.0",
-  "description": "What civ-clone's renderer shows of the City states add-on: the City states report and its gifts, notices, the names, and the tradition each one's buildings are built in on the 3D map.",
+  "version": "0.4.3",
+  "description": "What civ-clone's renderer shows of the City states add-on: the City states report, a window for each with its gifts, opened from its city on the map too, notices, the names, and the tradition each one's buildings are built in on the 3D map.",
   "repository": "git@github.com:civ-clone/plugin-city-states.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
   "license": "MIT",
@@ -13,6 +13,9 @@
   "civ-clone": {
     "when": [
       "@civ-clone/city-states"
+    ],
+    "importsOnly": [
+      "@civ-clone/core-territory"
     ],
     "ui": {
       "page": "./page.ts",
@@ -28,6 +31,7 @@
     "@civ-clone/core-data-object": "^0.1.0",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-territory": "^0.1.0",
     "@civ-clone/ui-client": "*",
     "@civ-clone/ui-platform": "*",
     "@civ-clone/ui-protocol": "*",

@@ -45,6 +45,7 @@ import VisibilityChanged from '@civ-clone/core-player-world/Rules/Player/Visibil
 import { atPeace } from '@civ-clone/civ1-diplomacy/lib/standing';
 import { cityStates } from '@civ-clone/base-city-state/CityState';
 import { dependenciesOf } from '@civ-clone/civ1-diplomacy/registerRules';
+import { heldBy, holderOf } from '@civ-clone/core-territory/TileOwner';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 import { isCityState } from '@civ-clone/base-city-state/cityStateOf';
@@ -57,8 +58,9 @@ export const WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
 /**
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
- * - a player who sees its city has met it, however they came to see it: a map they were shown, say. Civilization itself
- *   has the player know of it (`Sighting`), but meet it only as units do;
+ * - a player who sees its city, or a tile inside its borders where the game has them (Culture), has met it, however they
+ *   came to see it: a map they were shown, say. Civilization itself has the player know of whoever's city they see
+ *   (`Sighting`), but meet them only as units do;
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
  * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
  *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
@@ -97,6 +99,21 @@ export const registerRelations = (game: Game): void => {
         makePeace(dependencies, one, other);
       }
     },
+    // Whether `player` knows a tile inside `cityState`'s borders, in a game that has them.
+    knowsBorders = (player: Player, cityState: Player): boolean => {
+      const playerWorld = game.playerWorlds
+        .getBy('player', player)
+        .find((candidate) => candidate.player() === player);
+
+      return (
+        playerWorld !== undefined &&
+        game.cities
+          .getByPlayer(cityState)
+          .some((city) =>
+            (heldBy(city) ?? []).some((tile) => playerWorld.includes(tile))
+          )
+      );
+    },
     meetSeen = (player: Player, cityState: Player): void => {
       if (
         isCityState(game, cityState) &&
@@ -118,27 +135,32 @@ export const registerRelations = (game: Game): void => {
       'city-states-civ1:player/visibility-changed/met-on-sight',
       new Criterion((): boolean => game.extension(cityStates).length > 0),
       new Effect((tile: Tile, player: Player): void => {
-        const city = game.cities.getByTile(tile);
+        const seen = game.cities.getByTile(tile)?.player() ?? holderOf(tile);
 
-        if (city !== null) {
-          meetSeen(player, city.player());
+        if (seen !== null) {
+          meetSeen(player, seen);
         }
       })
     ),
-    // One whose city was founded on a tile they knew, and those seen in a game saved before seeing was meeting.
+    // One whose city was founded on a tile they knew, or whose borders have grown over one, and those seen in a game saved
+    //  before seeing was meeting.
     new TurnStart(
       'city-states-civ1:player/turn-start/met-on-sight',
       new Criterion((): boolean => game.extension(cityStates).length > 0),
       new Effect((player: Player): void =>
         standingCityStates(game)
-          .filter((cityState) =>
-            game.interactions
-              .getByPlayers(player, cityState)
-              .some(
-                (interaction) =>
-                  interaction instanceof Sighting &&
-                  interaction.seer() === player
-              )
+          .filter(
+            (cityState) =>
+              cityState !== player &&
+              !haveMet(game, player, cityState) &&
+              (game.interactions
+                .getByPlayers(player, cityState)
+                .some(
+                  (interaction) =>
+                    interaction instanceof Sighting &&
+                    interaction.seer() === player
+                ) ||
+                knowsBorders(player, cityState))
           )
           .forEach((cityState) => meetSeen(player, cityState))
       )

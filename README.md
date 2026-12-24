@@ -3,11 +3,11 @@
 City states for civ-clone, as a plugin a game can be played with (civ-clone/web-renderer#2299). With it ticked in New Game's
 Rules section, a game can have players that hold a single city and never become an empire.
 
-| Package            | What it is                                                                                                                                                                                                                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                  |
-| `city-states-civ1` | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map. |
-| `ui-city-states`   | The renderer's part: the City states report, a window for each with its gifts, its status in the Intelligence report, its notices, which lead to its window, the names, and the tradition each one's buildings are built in on the 3D map.                                                    |
+| Package            | What it is                                                                                                                                                                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                               |
+| `city-states-civ1` | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map.              |
+| `ui-city-states`   | The renderer's part: the City states report, a window for each with its gifts, which its city on the map opens and which can show where it is, its status in the Intelligence report, its notices, which lead to its window, the names, and the tradition each one's buildings are built in on the 3D map. |
 
 ## The city states
 
@@ -27,8 +27,9 @@ On an Earth map each of the eight starts at its real place, and can't play besid
 The rules are [base-city-state-influence](https://github.com/civ-clone/base-city-state-influence)'s; the numbers
 (`city-states/numbers.ts`) and the types (`city-states/CityStateTypes.ts`) are the add-on's.
 
-- A player meets a city state as soon as they see its city, on a map they're shown as much as with their own units, or as
-  their next turn starts if it was founded on a tile they already knew.
+- A player meets a city state as soon as they see its city, or a tile inside its borders where the game has them (Culture),
+  on a map they're shown as much as with their own units. If it was founded on a tile they already knew, or its borders grew
+  over one, they meet it as their next turn starts.
 - A city state is at peace with everyone it meets, and never goes to war itself.
 - It keeps to its city: its computer player (`city-states-civ1/Strategies/StayHome.ts`) guards it and works its land, and
   never explores, settles or builds parts of a spaceship. Its soldiers attack only an enemy beside them that they're much

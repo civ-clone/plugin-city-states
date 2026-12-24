@@ -4,8 +4,9 @@ export declare const WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
 /**
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
- * - a player who sees its city has met it, however they came to see it: a map they were shown, say. Civilization itself
- *   has the player know of it (`Sighting`), but meet it only as units do;
+ * - a player who sees its city, or a tile inside its borders where the game has them (Culture), has met it, however they
+ *   came to see it: a map they were shown, say. Civilization itself has the player know of whoever's city they see
+ *   (`Sighting`), but meet them only as units do;
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
  * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
  *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
