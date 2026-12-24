@@ -20,23 +20,28 @@ const Interaction_1 = __importDefault(require("@civ-clone/core-diplomacy/Rules/N
 const OpenedTalks_1 = __importDefault(require("@civ-clone/base-diplomacy/OpenedTalks"));
 const Peace_1 = __importDefault(require("@civ-clone/base-diplomacy-declaration-peace/Peace"));
 const PeaceMade_1 = __importDefault(require("@civ-clone/base-city-state-influence/Rules/PeaceMade"));
+const Sighting_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/Sighting"));
 const TakeCityState_1 = __importDefault(require("./Strategies/TakeCityState"));
 const warCall_1 = require("@civ-clone/civ1-diplomacy/lib/warCall");
 const TermValid_1 = __importDefault(require("@civ-clone/core-deal/Rules/TermValid"));
 const Terminate_1 = __importDefault(require("@civ-clone/core-diplomacy/Negotiation/Terminate"));
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
+const VisibilityChanged_1 = __importDefault(require("@civ-clone/core-player-world/Rules/Player/VisibilityChanged"));
 const standing_2 = require("@civ-clone/civ1-diplomacy/lib/standing");
 const CityState_1 = require("@civ-clone/base-city-state/CityState");
 const registerRules_1 = require("@civ-clone/civ1-diplomacy/registerRules");
 const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barbarian/isBarbarian"));
 const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"));
 const cityStateOf_1 = require("@civ-clone/base-city-state/cityStateOf");
+const makeContact_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/makeContact"));
 const declareWar_1 = require("@civ-clone/civ1-diplomacy/lib/declareWar");
 /** The id of the rule by which a battle puts off a city state's peace. */
 exports.WAR_GOES_ON = 'city-states-civ1:unit/defeated/war-goes-on';
 /**
  * War and peace with a city state, by Civilization's rules, under which any two who have met without a treaty are at war:
  *
+ * - a player who sees its city has met it, however they came to see it: a map they were shown, say. Civilization itself
+ *   has the player know of it (`Sighting`), but meet it only as units do;
  * - it makes peace with everyone it meets, other city states included, and with those it met before this did;
  * - it holds no talks, so it never demands tribute or decides on war in them, a Diplomat's audience included: that ends as
  *   it begins, and the engine's event `city-state:no-talks` says so (the player, the city state). Those a player opens
@@ -63,8 +68,26 @@ const registerRelations = (game) => {
             !isAtWar(one, other)) {
             (0, declareWar_1.makePeace)(dependencies, one, other);
         }
+    }, meetSeen = (player, cityState) => {
+        if ((0, cityStateOf_1.isCityState)(game, cityState) &&
+            (0, standing_1.seeksInfluence)(game, player) &&
+            (0, standing_1.stands)(game, cityState)) {
+            (0, makeContact_1.default)(game.interactions, player, cityState, game.rules, game.turn);
+        }
     };
-    game.rules.register(new Created_1.default('city-states-civ1:interaction/created/peace-on-meeting', new Criterion_1.default((interaction) => interaction instanceof Contact_1.default), new Effect_1.default((interaction) => {
+    game.rules.register(new VisibilityChanged_1.default('city-states-civ1:player/visibility-changed/met-on-sight', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((tile, player) => {
+        const city = game.cities.getByTile(tile);
+        if (city !== null) {
+            meetSeen(player, city.player());
+        }
+    })), 
+    // One whose city was founded on a tile they knew, and those seen in a game saved before seeing was meeting.
+    new TurnStart_1.default('city-states-civ1:player/turn-start/met-on-sight', new Criterion_1.default(() => game.extension(CityState_1.cityStates).length > 0), new Effect_1.default((player) => (0, standing_1.standingCityStates)(game)
+        .filter((cityState) => game.interactions
+        .getByPlayers(player, cityState)
+        .some((interaction) => interaction instanceof Sighting_1.default &&
+        interaction.seer() === player))
+        .forEach((cityState) => meetSeen(player, cityState)))), new Created_1.default('city-states-civ1:interaction/created/peace-on-meeting', new Criterion_1.default((interaction) => interaction instanceof Contact_1.default), new Effect_1.default((interaction) => {
         const [one, other] = interaction.players();
         keepPeace(one, other);
     })), 

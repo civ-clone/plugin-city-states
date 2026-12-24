@@ -53,6 +53,7 @@
     "@civ-clone/core-diplomacy": "^0.1.10",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-player-world": "^0.1.14",
     "@civ-clone/core-registry": "^0.1.6",
     "@civ-clone/core-religion": "github:civ-clone/plugin-religion#ce64b9644145702d5005e4816b95228660a20256&path:/packages/core-religion",
     "@civ-clone/core-rule": "^0.1.13",
