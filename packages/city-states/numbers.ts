@@ -18,9 +18,9 @@ export const influenceNumbers: Record<InfluenceNumberName, number> = {
 
 /** The gifts of gold a city state takes, and the influence each brings, when it doesn't soon follow another. */
 export const gifts: [gold: number, influence: number][] = [
-  [50, 10],
-  [100, 22],
-  [200, 48],
+  [75, 10],
+  [150, 22],
+  [300, 48],
 ];
 
 /** The gold a city state gives a player as they meet: the first civilization to meet it, and each one after. */

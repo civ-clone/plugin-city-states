@@ -132,9 +132,9 @@ describe('War and peace with a city state', (): void => {
     expect(atPeace(dependencies, held, second)).to.be.true;
     expect(atPeace(dependencies, one, other)).to.be.false;
     expect(giftsFor(game, one, held)).to.eql([
-      { gold: 50, worth: 10 },
-      { gold: 100, worth: 22 },
-      { gold: 200, worth: 48 },
+      { gold: 75, worth: 10 },
+      { gold: 150, worth: 22 },
+      { gold: 300, worth: 48 },
     ]);
   });
 
@@ -486,10 +486,10 @@ describe('Computer players', (): void => {
     expect(draws.drawn).to.equal(0);
 
     // 60 is within two of the largest gifts, so it means to be the ally.
-    treasury.set(260);
+    treasury.set(360);
     expect(send(game, one)).to.be.true;
     expect(influenceOf(game, one, held)).to.equal(48);
-    treasury.set(260);
+    treasury.set(360);
     expect(send(game, one)).to.be.false;
 
     for (let turn = 0; turn < 10; turn++) {
@@ -498,7 +498,7 @@ describe('Computer players', (): void => {
 
     // The smallest that will do.
     expect(send(game, one)).to.be.true;
-    expect(treasury.value()).to.equal(160);
+    expect(treasury.value()).to.equal(210);
     expect(standingWith(game, one, held)).to.equal('ally');
   });
 
@@ -513,7 +513,7 @@ describe('Computer players', (): void => {
 
     expect(send(game, one)).to.be.true;
     expect(influenceOf(game, one, held)).to.equal(48);
-    expect(goldTreasury(game, one)!.value()).to.equal(800);
+    expect(goldTreasury(game, one)!.value()).to.equal(700);
 
     for (let turn = 0; turn < 10; turn++) {
       game.turn.increment();
@@ -532,6 +532,6 @@ describe('Computer players', (): void => {
     goldTreasury(game, one)!.set(1000);
 
     expect(send(game, one)).to.be.false;
-    expect(giveGift(game, one, held, 50)).to.be.false;
+    expect(giveGift(game, one, held, 75)).to.be.false;
   });
 });
