@@ -85,6 +85,16 @@ const landWords = ({
     ? t('CityStates.report.land-free')
     : null;
 
+// How much influence they have, and what the next turn changes, as the city screen's meters say it: `42 (-1 / turn)`.
+const influenceWords = ({ change, influence }: ReportedCityState): string =>
+  plainText(`CityStates.report.amount${change === 0 ? '' : '-changing'}`, {
+    change,
+    influence,
+  });
+
+/** What a full bar stands for, or more where they have more, where there's no limit to influence. */
+export const FULL_BAR = 100;
+
 /**
  * A city state's window: how the player stands with it, what it gives, and the gifts they can send it (`gold` is what they
  *  have). `order` is null where nothing can be asked of it just now.
@@ -126,9 +136,9 @@ export const cityStateLines = (
     {
       kind: 'meter',
       label: t('CityStates.report.influence'),
-      value: plainText('CityStates.report.amount', { influence }),
+      value: influenceWords(cityState),
       amount: influence,
-      most,
+      most: most ?? Math.max(FULL_BAR, influence),
       marks: [friendAt, allyAt],
       tone,
     },

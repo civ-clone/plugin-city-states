@@ -1,12 +1,17 @@
 import { InfluenceNumberName } from '@civ-clone/base-city-state-influence/Rules/InfluenceNumber';
 
-/** The numbers influence works by. Being a friend and an ally, and what war and
- *  military units on its land cost, are as Civilization V has them. */
-export const influenceNumbers: Record<InfluenceNumberName, number> = {
+/**
+ * The numbers influence works by. Being a friend and an ally, and what war and military units on its land cost, are as
+ *  Civilization V has them, as is having no limit to it (`most`).
+ */
+export const influenceNumbers: Record<
+  Exclude<InfluenceNumberName, 'most'>,
+  number
+> = {
   friend: 30,
   ally: 60,
-  most: 100,
   drift: 1,
+  recovery: 1,
   'gift-window': 10,
   wronged: -60,
   'wronged-others': 10,
@@ -31,6 +36,11 @@ export const REPEATED_GIFT = 0.5;
 
 /** How many times what a city state gives grows, evenly through the advances: each adds what it started at again. */
 export const GROWTH_STEPS = 4;
+
+/** * The most influence a computer player aims for with gifts. There's no limit to influence, but two that both wanted to be its
+ *  ally would otherwise outbid each other for ever, leaving anyone who came later no chance.
+ */
+export const AI_GIFT_MOST = 100;
 
 /** The gold a computer player keeps when it sends a gift. */
 export const AI_GIFT_RESERVE = 20;
