@@ -3,11 +3,12 @@
 City states for civ-clone, as a plugin a game can be played with (civ-clone/web-renderer#2299). With it ticked in New Game's
 Rules section, a game can have players that hold a single city and never become an empire.
 
-| Package            | What it is                                                                                                                                                                                                                                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `city-states`      | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                               |
-| `city-states-civ1` | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map.              |
-| `ui-city-states`   | The renderer's part: the City states report, a window for each with its gifts, which its city on the map opens and which can show where it is, its status in the Intelligence report, its notices, which lead to its window, the names, and the tradition each one's buildings are built in on the 3D map. |
+| Package                | What it is                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `city-states`          | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them.                                                               |
+| `city-states-civ1`     | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map.              |
+| `city-states-religion` | With the Religion add-on: a type of city state that gives faith, and the Shared Altars belief.                                                                                                                                                                                                             |
+| `ui-city-states`       | The renderer's part: the City states report, a window for each with its gifts, which its city on the map opens and which can show where it is, its status in the Intelligence report, its notices, which lead to its window, the names, and the tradition each one's buildings are built in on the 3D map. |
 
 ## The city states
 
@@ -39,7 +40,7 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   add-ons, are still their own strategies' to move.
 - It holds no talks with a leader or a Diplomat. A person can still open them to trade, where the Deals add-on is on.
 - Gifts of gold, of 75, 150 or 300, bring 10, 22 or 48 influence, less when one soon follows another. Influence fades by
-  1 a turn. With 30 a player is its friend. The one with the most, and at least 60, is its ally. With Civilization's
+  1 a turn, and there's no limit to it. With 30 a player is its friend. The one with the most, and at least 60, is its ally. With Civilization's
   rules, computer players pay for gifts as they do for what their cities build: more below King, less on Emperor, and
   less again on Prince and above from AD while a person ranks first.
 - Each has a type, picked in New Game or dealt at random, which says what it gives: Science, Gold and Production to its
@@ -54,8 +55,10 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   game has them (the Culture add-on), or else the land that its city could work and no one else's could. Computer
   players' military units go round it, and leave it if they're there.
 - With the Religion add-on, it founds no pantheon or religion, and doesn't count towards how many the world can have.
-  Its city can still follow one.
-- Computer players send gifts too, and compete to be allies. Aggressive leaders may go to war for a weak one's city.
+  Its city can still follow one. The two add-ons together (`city-states-religion`) add a type that gives faith, and a
+  founder belief, Shared Altars: the founder's influence with each city state following the religion fades half as fast.
+- Computer players send gifts too, and compete to be allies, though none sends a
+  gift once it has 100 influence, or to outdo an ally who has. Aggressive leaders may go to war for a weak one's city.
 
 Another package adds a type by registering it with `cityStateTypes`, or has city states give something else, or on another
 occasion, with a `Present` rule: base-city-state-influence's README says how.

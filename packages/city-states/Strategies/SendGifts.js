@@ -51,7 +51,7 @@ class SendGifts extends Strategy_1.default {
             (0, standing_1.giftsLately)(game, player, cityState) > 0) {
             return null;
         }
-        const influence = (0, standing_1.influenceOf)(game, player, cityState), friendAt = (0, standing_1.influenceNumber)(game, 'friend', player, cityState), allyAt = (0, standing_1.influenceNumber)(game, 'ally', player, cityState), ally = (0, standing_1.allyOf)(game, cityState), limit = (0, standing_1.influenceNumber)(game, 'most', player, cityState), 
+        const influence = (0, standing_1.influenceOf)(game, player, cityState), friendAt = (0, standing_1.influenceNumber)(game, 'friend', player, cityState), allyAt = (0, standing_1.influenceNumber)(game, 'ally', player, cityState), ally = (0, standing_1.allyOf)(game, cityState), limit = Math.min(numbers_1.AI_GIFT_MOST, (0, standing_1.mostInfluence)(game, player, cityState)), 
         // To be its ally, they need more than the one it has.
         needed = ally === null || ally === player
             ? allyAt

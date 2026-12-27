@@ -1,4 +1,9 @@
-import { AI_GIFT_MARGIN, AI_GIFT_CHANCE, AI_GIFT_RESERVE } from '../numbers';
+import {
+  AI_GIFT_CHANCE,
+  AI_GIFT_MARGIN,
+  AI_GIFT_MOST,
+  AI_GIFT_RESERVE,
+} from '../numbers';
 import {
   Gift,
   allyOf,
@@ -9,6 +14,7 @@ import {
   haveMet,
   influenceNumber,
   influenceOf,
+  mostInfluence,
   seeksInfluence,
   standingCityStates,
 } from '@civ-clone/base-city-state-influence/standing';
@@ -94,7 +100,7 @@ export class SendGifts extends Strategy {
       friendAt = influenceNumber(game, 'friend', player, cityState),
       allyAt = influenceNumber(game, 'ally', player, cityState),
       ally = allyOf(game, cityState),
-      limit = influenceNumber(game, 'most', player, cityState),
+      limit = Math.min(AI_GIFT_MOST, mostInfluence(game, player, cityState)),
       // To be its ally, they need more than the one it has.
       needed =
         ally === null || ally === player

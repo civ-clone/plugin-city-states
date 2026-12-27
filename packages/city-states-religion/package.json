@@ -1,0 +1,30 @@
+{
+  "name": "@civ-clone/city-states-religion",
+  "version": "0.4.7",
+  "description": "City states and Religion together in a civ-clone game: a type of city state that gives faith, and a founder belief that slows how fast influence fades with those following the religion. Part of any game that has both add-ons, and of no other.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-city-states.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "when": [
+      "@civ-clone/city-states",
+      "@civ-clone/religion"
+    ]
+  },
+  "peerDependencies": {
+    "@civ-clone/base-city-state-influence": "^0.1.4",
+    "@civ-clone/base-yield-faith": "^0.1.0",
+    "@civ-clone/city-states": "^0.4.7",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-religion": "^0.1.6",
+    "@civ-clone/core-rule": "^0.1.13",
+    "@civ-clone/religion": "^0.1.6"
+  }
+}

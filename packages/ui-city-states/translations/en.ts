@@ -53,7 +53,7 @@ i18next.addResources('en', 'civilization', {
 i18next.addResources('en', 'addon', {
   'city-states.name': 'City states',
   'city-states.description':
-    'Add city states to a game: players that hold a single city and never become an empire. There are eight nations that only ever play as one, among them Monaco, Venice and Singapore, or any civilization can be one. Gifts of gold make you their friend or ally, for science, gold, production or luxuries in return.',
+    'Add city states to a game: players that hold a single city and never become an empire. There are eight nations that only ever play as one, among them Monaco, Venice and Singapore, or any civilization can be one. Gifts of gold make you their friend or ally, for science, gold, production or luxuries in return. With Religion as well, some give faith.',
 });
 
 // The types a city state can be, each by what it gives its friends.
@@ -62,11 +62,16 @@ i18next.addResources('en', 'civilization', {
   'CityStateType.GoldCityState.name': 'Gold',
   'CityStateType.ProductionCityState.name': 'Production',
   'CityStateType.LuxuriesCityState.name': 'Luxuries',
+  // With the Religion add-on (`city-states-religion`).
+  'CityStateType.FaithCityState.name': 'Faith',
 });
 
 const nation = '$t({{civilization}}.nation, { "ns": "civilization" })';
 
 i18next.addResources('en', 'default', {
+  'Belief.name.SharedAltarsBelief': 'Shared Altars',
+  'Belief.text.SharedAltarsBelief':
+    'The founder’s influence with each city state following the religion fades half as fast.',
   'CityStates.notice.view': `View relationship with ${nation}`,
   'CityStates.report.title': 'City states',
   'CityStates.report.none': 'We haven’t met any city states.',
@@ -86,6 +91,8 @@ i18next.addResources('en', 'default', {
   'CityStates.report.type': 'Type',
   'CityStates.report.influence': 'Our influence',
   'CityStates.report.amount': '{{influence, number}}',
+  'CityStates.report.amount-changing':
+    '{{influence, number}} ({{change, number(signDisplay: exceptZero)}} / turn)',
   'CityStates.report.land-costs':
     'Each turn we end with military units on its land, however many, costs us {{cost, number}} influence. Our other units can come and go.',
   'CityStates.report.land-now':
