@@ -12,7 +12,7 @@ import { breaksTreaty } from '@civ-clone/simple-ai-client/lib/Unit/moveUnit';
 import civ1Knowledge from '@civ-clone/simple-ai-client/lib/Civ1/knowledge';
 import { cityStates } from '@civ-clone/base-city-state/CityState';
 import { dependenciesFor } from '@civ-clone/base-strategy-ai/lib/Dependencies';
-import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
 import isUnitAction from '@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction';
 import { peacefulMoves } from '@civ-clone/base-strategy-ai/lib/Unit/followPath';
 import { terrainFor } from '@civ-clone/base-strategy-ai/lib/Unit/reachable';
