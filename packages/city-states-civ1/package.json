@@ -32,7 +32,6 @@
     "@civ-clone/civ1-difficulty": "^0.1.2",
     "@civ-clone/civ1-diplomacy": "*",
     "@civ-clone/civ1-earth-generator": "^0.1.6",
-    "@civ-clone/civ1-game-end": "^0.1.11",
     "@civ-clone/core-civilization": "^0.1.9",
     "@civ-clone/core-deal": "^0.1.2",
     "@civ-clone/core-diplomacy": "^0.1.10",
