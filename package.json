@@ -58,7 +58,7 @@
     "@civ-clone/civ2-civilization": "github:civ-clone/civ2-civilization#a0ecfa33034a666c61ad740c711d303d1168e691",
     "@civ-clone/civ2-difficulty": "github:civ-clone/civ2-difficulty#7754458b06cf1d2bcbcb224a7dfba5c8af0365c4",
     "@civ-clone/civ2-diplomacy": "github:civ-clone/civ2-diplomacy#897dab3d02588ef5a6f9c08cfc611577cec2a563",
-    "@civ-clone/civ2-earth-generator": "github:civ-clone/civ2-earth-generator#db975bba0d199063322d22c5c856f710a2a7325f",
+    "@civ-clone/civ2-earth-generator": "github:civ-clone/civ2-earth-generator#edcfeaa252af489ccfb13b66d619eb426dbe04ee",
     "@civ-clone/civ2-unit": "github:civ-clone/civ2-unit#89f89d536a22b9799e8742113d2d5bfec09762d6",
     "@civ-clone/civ2-world": "github:civ-clone/civ2-world#1a03707d8463e742873aa16d22f51264f0fa9050",
     "@civ-clone/core-ai-client": "^0.1.0",
