@@ -33,7 +33,7 @@ import { Grassland, Ocean } from '@civ-clone/civ1-world/Terrains';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import Move from '@civ-clone/library-unit/Actions/Move';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
-import LeaveLand from '../Strategies/LeaveLand';
+import LeaveLand from '@civ-clone/city-states/Strategies/LeaveLand';
 import Path from '@civ-clone/core-world-path/Path';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';

@@ -5,27 +5,24 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TakeCityState = exports.AI_WAR_CHANCE = void 0;
 const standing_1 = require("@civ-clone/base-city-state-influence/standing");
-const standing_2 = require("@civ-clone/civ1-diplomacy/lib/standing");
 const BeforeTurn_1 = __importDefault(require("@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
 const CityState_1 = require("@civ-clone/base-city-state/CityState");
-const declareWar_1 = require("@civ-clone/civ1-diplomacy/lib/declareWar");
-const registerRules_1 = require("@civ-clone/civ1-diplomacy/registerRules");
-const wouldGoToWar_1 = require("@civ-clone/civ1-diplomacy/lib/wouldGoToWar");
 /** How likely an aggressive leader is to go to war with a city state it could take, each turn. */
 exports.AI_WAR_CHANCE = 0.05;
 /**
- * City states hold no talks, in which Civilization's computer players decide on war and peace, so they decide here,
- *  before their turns.
+ * City states hold no talks, in which the rule sets' computer players decide on war and peace, so they decide here,
+ *  before their turns, by the rule set's own judgement (`CityStateDiplomacy`).
  *
- * An aggressive leader goes to war now and then with a city state on land it has a city on, when Civilization's own test
- *  says it would win (`wouldGoToWar`): not one it's on good terms with, nor one whose ally it's at peace with, nor under a
+ * An aggressive leader goes to war now and then with a city state on land it has a city on, when the rule set's own
+ *  test says it would win (`wouldWin`): not one it's on good terms with, nor one whose ally it's at peace with, nor under a
  *  Senate. Any other takes the peace a city state offers once they've stopped fighting; so does an aggressive one that
  *  wouldn't go to war with it now.
  */
 class TakeCityState extends Strategy_1.default {
-    constructor(game) {
+    constructor(game, diplomacy) {
         super(game.rules);
+        this._diplomacy = diplomacy;
         this._game = game;
     }
     handles(action) {
@@ -43,24 +40,24 @@ class TakeCityState extends Strategy_1.default {
             game.rng() < exports.AI_WAR_CHANCE &&
             this.wouldTake(player, cityState));
         if (target !== undefined) {
-            (0, declareWar_1.declareWar)((0, registerRules_1.dependenciesOf)(game), player, target);
+            this._diplomacy.goToWar(player, target);
         }
         return target !== undefined || atWar.length > 0;
     }
     // What is quick to ask, and must hold for it to go to war with `cityState` at all.
     mayTake(player, cityState) {
-        const game = this._game, dependencies = (0, registerRules_1.dependenciesOf)(game), ally = (0, standing_1.allyOf)(game, cityState);
-        return ((0, standing_2.mood)(dependencies, player) > 0 &&
-            !(0, standing_2.republican)(dependencies, player) &&
-            // `wouldGoToWar` has it fight where it has no units at all.
-            (0, standing_2.power)(dependencies, player) > (0, standing_2.power)(dependencies, cityState) * 2 &&
+        const game = this._game, diplomacy = this._diplomacy, ally = (0, standing_1.allyOf)(game, cityState);
+        return (diplomacy.isAggressive(player) &&
+            !diplomacy.isRestrained(player) &&
+            // The rule sets' own tests have it fight where it has no units at all.
+            diplomacy.strength(player) > diplomacy.strength(cityState) * 2 &&
             (0, standing_1.standingWith)(game, player, cityState) === 'none' &&
-            (ally === null || !(0, standing_2.atPeace)(dependencies, player, ally)) &&
+            (ally === null || !diplomacy.atPeace(player, ally)) &&
             this.sharesLand(player, cityState));
     }
     wouldTake(player, cityState) {
         return (this.mayTake(player, cityState) &&
-            (0, wouldGoToWar_1.wouldGoToWar)((0, registerRules_1.dependenciesOf)(this._game), player, cityState));
+            this._diplomacy.wouldWin(player, cityState));
     }
     sharesLand(player, cityState) {
         const { cities, landMasses } = this._game;

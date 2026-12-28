@@ -8,40 +8,34 @@ import {
   standingWith,
   turnsToPeace,
 } from '@civ-clone/base-city-state-influence/standing';
-import {
-  atPeace,
-  mood,
-  power,
-  republican,
-} from '@civ-clone/civ1-diplomacy/lib/standing';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import CityStateDiplomacy from '../lib/CityStateDiplomacy';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import { cityStates } from '@civ-clone/base-city-state/CityState';
-import { declareWar } from '@civ-clone/civ1-diplomacy/lib/declareWar';
-import { dependenciesOf } from '@civ-clone/civ1-diplomacy/registerRules';
-import { wouldGoToWar } from '@civ-clone/civ1-diplomacy/lib/wouldGoToWar';
 
 /** How likely an aggressive leader is to go to war with a city state it could take, each turn. */
 export const AI_WAR_CHANCE = 0.05;
 
 /**
- * City states hold no talks, in which Civilization's computer players decide on war and peace, so they decide here,
- *  before their turns.
+ * City states hold no talks, in which the rule sets' computer players decide on war and peace, so they decide here,
+ *  before their turns, by the rule set's own judgement (`CityStateDiplomacy`).
  *
- * An aggressive leader goes to war now and then with a city state on land it has a city on, when Civilization's own test
- *  says it would win (`wouldGoToWar`): not one it's on good terms with, nor one whose ally it's at peace with, nor under a
+ * An aggressive leader goes to war now and then with a city state on land it has a city on, when the rule set's own
+ *  test says it would win (`wouldWin`): not one it's on good terms with, nor one whose ally it's at peace with, nor under a
  *  Senate. Any other takes the peace a city state offers once they've stopped fighting; so does an aggressive one that
  *  wouldn't go to war with it now.
  */
 export class TakeCityState extends Strategy {
+  private _diplomacy: CityStateDiplomacy;
   private _game: Game;
 
-  constructor(game: Game) {
+  constructor(game: Game, diplomacy: CityStateDiplomacy) {
     super(game.rules);
 
+    this._diplomacy = diplomacy;
     this._game = game;
   }
 
@@ -76,7 +70,7 @@ export class TakeCityState extends Strategy {
     );
 
     if (target !== undefined) {
-      declareWar(dependenciesOf(game), player, target);
+      this._diplomacy.goToWar(player, target);
     }
 
     return target !== undefined || atWar.length > 0;
@@ -85,16 +79,16 @@ export class TakeCityState extends Strategy {
   // What is quick to ask, and must hold for it to go to war with `cityState` at all.
   private mayTake(player: Player, cityState: Player): boolean {
     const game = this._game,
-      dependencies = dependenciesOf(game),
+      diplomacy = this._diplomacy,
       ally = allyOf(game, cityState);
 
     return (
-      mood(dependencies, player) > 0 &&
-      !republican(dependencies, player) &&
-      // `wouldGoToWar` has it fight where it has no units at all.
-      power(dependencies, player) > power(dependencies, cityState) * 2 &&
+      diplomacy.isAggressive(player) &&
+      !diplomacy.isRestrained(player) &&
+      // The rule sets' own tests have it fight where it has no units at all.
+      diplomacy.strength(player) > diplomacy.strength(cityState) * 2 &&
       standingWith(game, player, cityState) === 'none' &&
-      (ally === null || !atPeace(dependencies, player, ally)) &&
+      (ally === null || !diplomacy.atPeace(player, ally)) &&
       this.sharesLand(player, cityState)
     );
   }
@@ -102,7 +96,7 @@ export class TakeCityState extends Strategy {
   private wouldTake(player: Player, cityState: Player): boolean {
     return (
       this.mayTake(player, cityState) &&
-      wouldGoToWar(dependenciesOf(this._game), player, cityState)
+      this._diplomacy.wouldWin(player, cityState)
     );
   }
 

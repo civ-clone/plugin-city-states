@@ -1,4 +1,4 @@
-import { GUARD, insteadOf } from '../lib/atHome';
+import { GUARD, insteadOf } from '@civ-clone/city-states/lib/atHome';
 import BuildItem from '@civ-clone/core-city-build/BuildItem';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Palace from '@civ-clone/base-city-improvement-palace/Palace';
