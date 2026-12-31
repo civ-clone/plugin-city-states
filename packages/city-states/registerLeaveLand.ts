@@ -11,9 +11,13 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 
 /**
  * Computer players' military units leave a city state's land in `game` where being there costs them (`LeaveLand`). The
- *  rule's id starts with `prefix`, the glue package's.
+ *  rule's id starts with `prefix`, the glue package's. `priority` is as in `registerStayHome`.
  */
-export const registerLeaveLand = (game: Game, prefix: string): void => {
+export const registerLeaveLand = (
+  game: Game,
+  prefix: string,
+  priority: number = STAY_HOME_PRIORITY
+): void => {
   const leaveLand = new LeaveLand(game);
 
   game.rules.register(
@@ -24,7 +28,7 @@ export const registerLeaveLand = (game: Game, prefix: string): void => {
         (action: PlayerAction, strategy: Strategy): boolean =>
           strategy === leaveLand && !(action instanceof BeforeTurn)
       ),
-      new Effect((): PriorityValue => new PriorityValue(STAY_HOME_PRIORITY))
+      new Effect((): PriorityValue => new PriorityValue(priority))
     )
   );
   game.strategies.register(leaveLand);

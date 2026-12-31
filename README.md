@@ -8,6 +8,7 @@ Rules section, a game can have players that hold a single city and never become 
 | `city-states`          | The add-on (`civ-clone.addOn: { id: 'city-states' }`): the rules that hold a city state to one city; the eight nations that only ever play as one, with their leaders and their attitudes; and the numbers and types of influence with them. What a rule set's own package registers with its own ids, such as war and peace and what its computer players do, is here too, for each to share. |
 | `city-states-civ1`     | With Civilization's rules (`civ1-civilization`, `civ1-diplomacy`): war and peace with a city state, and the computer players who set out to take one; a national theme for each, borrowed from one of Civilization's own (civ-clone/web-renderer#801); and its real place on every Earth map.                                                                                                  |
 | `city-states-civ2`     | With Civilization II's rules (`civ2-civilization`, `civ2-diplomacy`): war and peace with a city state, kept out of the audiences, alliances and border incidents of its diplomacy; what gifts cost its computer players; and its real place on Civilization II's Earth.                                                                                                                        |
+| `city-states-civ3`     | With Civilization III's rules (`civ3`): war and peace with a city state, which signs no pact, alliance or embargo; and what gifts cost its computer players.                                                                                                                                                                                                                                   |
 | `city-states-religion` | With the Religion add-on: a type of city state that gives faith, and the Shared Altars belief.                                                                                                                                                                                                                                                                                                 |
 | `ui-city-states`       | The renderer's part: the City states report, a window for each with its gifts, which its city on the map opens and which can show where it is, its status in the Intelligence report, its notices, which lead to its window, the names, and the tradition each one's buildings are built in on the 3D map.                                                                                     |
 
@@ -56,6 +57,11 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   once, so that breaking it is always someone's choice. It has no other dealings: no alliance or ceasefire, no tribute, no
   audiences, no border incidents, and contact with it never lapses. That is civ2-diplomacy's `ConductsDiplomacy`
   rule.
+- With Civilization III's rules, a city state takes no side: it signs no mutual protection pact, alliance or embargo, and
+  none is signed against one. No city goes over to one by its culture, and its own holds its Palace, so it never goes over
+  to anybody. It neither wins the game nor stands or votes in an election, never builds the United Nations, and a fight with one brings in nobody by a
+  mutual protection pact. Its great leaders and its guns do their work from home.
+  Its computer players pay for gifts by that game's cost factor: twice what's listed on Chieftain, down to two fifths on Sid.
 - Its land is open to every unit: walking there never breaks the treaty, though attacking or pillaging does. Each turn a
   player ends with military units there (any that can attack but aircraft, or that carry one) costs them 12 influence,
   however many there are, down to −59. It costs its friends and its ally nothing, nor anyone before they've been told.
