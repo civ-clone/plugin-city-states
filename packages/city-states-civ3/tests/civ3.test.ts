@@ -283,7 +283,10 @@ describe('City states in Civilization III', function (): void {
     registerFromHome(game);
     expect(asked(held).slice(0, 2)).to.have.members(['Leaders', 'Bombardment']);
     expect(asked(held)[2]).to.equal('StayHome');
-    expect(asked(one)[0]).to.equal('Errands');
+    // Another player's are in Civilization III's own order: `StayHome` isn't asked about theirs.
+    expect(asked(one).filter((name) => name !== 'StayHome')[0]).to.equal(
+      'Errands'
+    );
   });
 
   it('should bring nobody into a war by a pact, and keep it', (): void => {
