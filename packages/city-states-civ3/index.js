@@ -3,8 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerRelations = exports.registerGiftPrice = exports.register = exports.KEEPS_HOME_PRIORITY = void 0;
+exports.registerRelations = exports.registerGiftPrice = exports.registerFromHome = exports.register = exports.KEEPS_HOME_PRIORITY = void 0;
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
+const registerFromHome_1 = __importDefault(require("./registerFromHome"));
+exports.registerFromHome = registerFromHome_1.default;
 const registerGiftPrice_1 = __importDefault(require("./registerGiftPrice"));
 exports.registerGiftPrice = registerGiftPrice_1.default;
 const registerLand_1 = require("@civ-clone/city-states/registerLand");
@@ -24,6 +26,7 @@ const register = (game) => {
     (0, registerLand_1.registerLand)(game, PREFIX);
     (0, registerStayHome_1.registerStayHome)(game, PREFIX, exports.KEEPS_HOME_PRIORITY);
     (0, registerLeaveLand_1.registerLeaveLand)(game, PREFIX, exports.KEEPS_HOME_PRIORITY);
+    (0, registerFromHome_1.default)(game);
     (0, registerGiftPrice_1.default)(game);
 };
 exports.register = register;

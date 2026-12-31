@@ -16,8 +16,10 @@ import {
   dependenciesOf,
   register as registerDiplomacy,
 } from '@civ-clone/civ3/diplomacy/registerRules';
+import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import AllianceAgainstTerm from '@civ-clone/base-deal-term-alliance-against/AllianceAgainstTerm';
+import Bombardment from '@civ-clone/civ3/computer-player/Strategies/Bombardment';
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
@@ -25,12 +27,15 @@ import Deal from '@civ-clone/core-deal/Deal';
 import EmbargoTerm from '@civ-clone/base-deal-term-embargo/EmbargoTerm';
 import EndTreatyTerm from '@civ-clone/base-deal-term-end-treaty/EndTreatyTerm';
 import Game from '@civ-clone/core-game/Game';
+import Errands from '@civ-clone/civ3/computer-player/lib/Errands';
 import GiftPrice from '@civ-clone/base-city-state-influence/Rules/GiftPrice';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import Leaders from '@civ-clone/civ3/computer-player/Strategies/Leaders';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
 import MutualProtectionTerm from '@civ-clone/base-deal-term-mutual-protection/MutualProtectionTerm';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import PriorityRule from '@civ-clone/core-strategy/Rules/Priority';
 import StayHome from '@civ-clone/city-states/Strategies/StayHome';
@@ -39,16 +44,20 @@ import TermAvailable from '@civ-clone/core-deal/Rules/TermAvailable';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import Unit from '@civ-clone/core-unit/Unit';
 import { atPeace } from '@civ-clone/civ3/diplomacy/lib/standing';
+import { comeToAid } from '@civ-clone/civ3/diplomacy/lib/protection';
 import { cityStates } from '@civ-clone/base-civilizations/roster';
-import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
+import { KEEPS_HOME_PRIORITY } from '../index';
+import registerFromHome from '../registerFromHome';
+import { registerStayHome } from '@civ-clone/city-states/registerStayHome';
+import { register as registerComputerPlayer } from '@civ-clone/civ3/computer-player/registerRules';
 import registerGiftPrice from '../registerGiftPrice';
 import registerInfluence from '@civ-clone/city-states/registerInfluence';
 import registerRelations from '../registerRelations';
-import '../index';
 
 // Two players and two city states, by Civilization III's diplomacy, each with a city.
 const start = () => {
@@ -240,17 +249,65 @@ describe('City states in Civilization III', function (): void {
     expect(price(Sid, true)).to.equal(100);
   });
 
-  it('should keep home before the rules’ own errands, which come first otherwise', (): void => {
-    const strategy = defaultGame.strategies
-        .entries()
-        .find((strategy) => strategy instanceof StayHome)!,
-      [priority] = defaultGame.rules
-        .get(PriorityRule)
-        .filter(
-          (rule) => rule.id() === 'city-states-civ3:strategy/priority/stay-home'
-        )
-        .map((rule) => rule.process({} as any, strategy) as any);
+  it('should put its leaders to work and fire its guns, then keep home before any errand', async (): Promise<void> => {
+    const unit = Object.create(Unit.prototype) as Unit,
+      { game, held, one } = start(),
+      asked = (player: Player): string[] => {
+        const action = {
+          player: () => player,
+          value: () => unit,
+        } as unknown as PlayerAction;
 
-    expect(priority.value()).to.be.below(1000);
+        // In the order they're tried, whatever each would handle.
+        return [Errands, StayHome, Leaders, Bombardment]
+          .map((Type): [string, number] => [
+            Type.name,
+            Math.min(
+              ...game.rules
+                .process(
+                  PriorityRule,
+                  action,
+                  game.strategies
+                    .entries()
+                    .find((strategy) => strategy instanceof Type)!
+                )
+                .map((priority) => priority.value())
+            ),
+          ])
+          .sort(([, a], [, b]) => a - b)
+          .map(([name]) => name);
+      };
+
+    registerComputerPlayer(game);
+    registerStayHome(game, 'test', KEEPS_HOME_PRIORITY);
+    registerFromHome(game);
+    expect(asked(held).slice(0, 2)).to.have.members(['Leaders', 'Bombardment']);
+    expect(asked(held)[2]).to.equal('StayHome');
+    expect(asked(one)[0]).to.equal('Errands');
+  });
+
+  it('should bring nobody into a war by a pact, and keep it', (): void => {
+    const { dependencies, game, held, isAtPeace, meet, one, other } = start(),
+      pact = new Agreement(
+        one,
+        other,
+        [
+          new MutualProtectionTerm(one, other),
+          new MutualProtectionTerm(other, one),
+        ],
+        20,
+        1
+      );
+
+    meet(one, held);
+    meet(one, other);
+    meet(other, held);
+    game.extension(agreements).register(pact);
+    declareWar(dependencies, other, held);
+    comeToAid(game, held, other);
+
+    expect(isAtPeace(one, held)).to.equal(true);
+    expect(game.extension(agreements).includes(pact)).to.equal(true);
+    expect(influenceOf(game, one, held)).to.equal(0);
   });
 });

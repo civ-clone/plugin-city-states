@@ -59,7 +59,8 @@ The rules are [base-city-state-influence](https://github.com/civ-clone/base-city
   rule.
 - With Civilization III's rules, a city state takes no side: it signs no mutual protection pact, alliance or embargo, and
   none is signed against one. No city goes over to one by its culture, and its own holds its Palace, so it never goes over
-  to anybody. It votes for the leader of the United Nations as any civilization does, by what it thinks of those standing.
+  to anybody. It neither wins the game nor stands or votes in an election, and a fight with one brings in nobody by a
+  mutual protection pact. Its great leaders and its guns do their work from home.
   Its computer players pay for gifts by that game's cost factor: twice what's listed on Chieftain, down to two fifths on Sid.
 - Its land is open to every unit: walking there never breaks the treaty, though attacking or pillaging does. Each turn a
   player ends with military units there (any that can attack but aircraft, or that carry one) costs them 12 influence,

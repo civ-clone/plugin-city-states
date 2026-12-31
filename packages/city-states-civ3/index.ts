@@ -1,5 +1,6 @@
 import Game from '@civ-clone/core-game/Game';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import registerFromHome from './registerFromHome';
 import registerGiftPrice from './registerGiftPrice';
 import { registerLand } from '@civ-clone/city-states/registerLand';
 import { registerLeaveLand } from '@civ-clone/city-states/registerLeaveLand';
@@ -20,11 +21,12 @@ export const register = (game: Game): void => {
   registerLand(game, PREFIX);
   registerStayHome(game, PREFIX, KEEPS_HOME_PRIORITY);
   registerLeaveLand(game, PREFIX, KEEPS_HOME_PRIORITY);
+  registerFromHome(game);
   registerGiftPrice(game);
 };
 
 // The plugin loader imports this for its side effects, after the add-on.
 register(defaultGame);
 
-export { registerGiftPrice, registerRelations };
+export { registerFromHome, registerGiftPrice, registerRelations };
 export default register;
