@@ -14,8 +14,15 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
  */
 export const STAY_HOME_PRIORITY = 1000;
 
-/** City states' computer players keep to their city in `game` (`StayHome`). The rule's id starts with `prefix`, the glue package's. */
-export const registerStayHome = (game: Game, prefix: string): void => {
+/**
+ * City states' computer players keep to their city in `game` (`StayHome`). The rule's id starts with `prefix`, the glue
+ *  package's. `priority` is for a rule set whose own strategies have some, to come ahead of them.
+ */
+export const registerStayHome = (
+  game: Game,
+  prefix: string,
+  priority: number = STAY_HOME_PRIORITY
+): void => {
   const stayHome = new StayHome(game);
 
   game.rules.register(
@@ -26,7 +33,7 @@ export const registerStayHome = (game: Game, prefix: string): void => {
         (action: PlayerAction, strategy: Strategy): boolean =>
           strategy === stayHome && !(action instanceof BeforeTurn)
       ),
-      new Effect((): PriorityValue => new PriorityValue(STAY_HOME_PRIORITY))
+      new Effect((): PriorityValue => new PriorityValue(priority))
     )
   );
   game.strategies.register(stayHome);
