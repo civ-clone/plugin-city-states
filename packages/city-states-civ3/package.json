@@ -27,11 +27,14 @@
     "@civ-clone/base-deal-term-mutual-protection": "^0.1.0",
     "@civ-clone/city-states": "^0.4.9",
     "@civ-clone/civ3": "*",
+    "@civ-clone/core-city": "^0.1.29",
+    "@civ-clone/core-city-build": "^0.1.28",
     "@civ-clone/core-deal": "^0.1.2",
     "@civ-clone/core-diplomacy": "^0.1.10",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-rule": "^0.1.13",
+    "@civ-clone/core-strategy": "^0.1.6",
     "@civ-clone/simple-ai-client": "*"
   }
 }

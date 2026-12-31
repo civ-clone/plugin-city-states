@@ -66,7 +66,7 @@
     "@civ-clone/civ2-earth-generator": "github:civ-clone/civ2-earth-generator#edcfeaa252af489ccfb13b66d619eb426dbe04ee",
     "@civ-clone/civ2-unit": "github:civ-clone/civ2-unit#6d354ca3e7d26aaca78be6eacd28fec516514eb3",
     "@civ-clone/civ2-world": "github:civ-clone/civ2-world#1a03707d8463e742873aa16d22f51264f0fa9050",
-    "@civ-clone/civ3": "github:civ-clone/civ3#6139bd957c6c1333e88e6f66b7d6c89f921978df",
+    "@civ-clone/civ3": "github:civ-clone/civ3#5df028f3061b2d661233904e141e6040fb4e86f6",
     "@civ-clone/core-agreement": "^0.1.0",
     "@civ-clone/core-ai-client": "^0.1.0",
     "@civ-clone/core-city": "^0.1.29",

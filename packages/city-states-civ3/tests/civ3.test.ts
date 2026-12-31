@@ -20,6 +20,7 @@ import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import AllianceAgainstTerm from '@civ-clone/base-deal-term-alliance-against/AllianceAgainstTerm';
 import Bombardment from '@civ-clone/civ3/computer-player/Strategies/Bombardment';
+import Build from '@civ-clone/core-city-build/Rules/Build';
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
@@ -44,6 +45,7 @@ import TermAvailable from '@civ-clone/core-deal/Rules/TermAvailable';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { UnitedNations } from '@civ-clone/civ3/wonder/Wonders';
 import Unit from '@civ-clone/core-unit/Unit';
 import { atPeace } from '@civ-clone/civ3/diplomacy/lib/standing';
 import { comeToAid } from '@civ-clone/civ3/diplomacy/lib/protection';
@@ -52,6 +54,7 @@ import { expect } from 'chai';
 import { makeCityState } from '@civ-clone/base-city-state/cityStateOf';
 import registerCityStates from '@civ-clone/city-states/registerCityStates';
 import { KEEPS_HOME_PRIORITY } from '../index';
+import registerBuilds from '../registerBuilds';
 import registerFromHome from '../registerFromHome';
 import { registerStayHome } from '@civ-clone/city-states/registerStayHome';
 import { register as registerComputerPlayer } from '@civ-clone/civ3/computer-player/registerRules';
@@ -287,6 +290,22 @@ describe('City states in Civilization III', function (): void {
     expect(asked(one).filter((name) => name !== 'StayHome')[0]).to.equal(
       'Errands'
     );
+  });
+
+  it('should not build the United Nations, and others may', (): void => {
+    const { game, held, one } = start(),
+      may = (player: Player): boolean =>
+        game.rules
+          .process(
+            Build,
+            game.cities.getByPlayer(player)[0],
+            UnitedNations as any
+          )
+          .every((criterion) => criterion.validate());
+
+    registerBuilds(game);
+    expect(may(held)).to.equal(false);
+    expect(may(one)).to.equal(true);
   });
 
   it('should bring nobody into a war by a pact, and keep it', (): void => {
